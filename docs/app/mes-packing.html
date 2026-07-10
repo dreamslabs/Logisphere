@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MES Packing — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link active" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Packing Line 2</strong>SKU aktif: SKT-16</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>MES · Packing, Pita Cukai &amp; Agregasi QR</h1>
+          <p>10 bungkus → 1 slop · 20 slop → 1 bal</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip">Mode: Agregasi Slop</span>
+          <div class="avatar">PK</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="toast">QR-B-88430 tervalidasi · pita cukai PC-2026-091130 terpasang</div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Scan child barcodes</h2><span class="badge badge-info">9 / 10 bungkus</span></div>
+            <div class="card-bd">
+              <div class="scan-box">
+                <div class="icon">QR</div>
+                <h3>Scan bungkus berikutnya</h3>
+                <p>Sistem menolak QR duplikat / beda tenant / sudah diagregasi.</p>
+                <div class="scan-input">
+                  <input id="packScan" placeholder="Scan atau ketik QR bungkus..." value="QR-B-88431" />
+                  <button class="btn" type="button" onclick="fakeScan('packScan','packList','QR-B')">Scan</button>
+                </div>
+              </div>
+              <div class="kpi-mini mt-1">
+                <div><span>Target slop</span><strong>10</strong></div>
+                <div><span>Sudah discan</span><strong>9</strong></div>
+                <div><span>Pita cukai</span><strong>OK</strong></div>
+                <div><span>SKU</span><strong>16 bt</strong></div>
+              </div>
+              <div class="mt-1">
+                <div class="flex-between mb-1"><span class="muted">Progress slop</span><strong>90%</strong></div>
+                <div class="progress"><i style="width:90%"></i></div>
+              </div>
+              <button class="btn btn-lime btn-block mt-1" type="button">Generate QR Slop (butuh 1 lagi)</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Antrian scan</h2></div>
+            <div class="card-bd">
+              <div class="list-scan" id="packList">
+                <div class="item"><code>QR-B-88430</code><span class="badge badge-ok">+ pita</span></div>
+                <div class="item"><code>QR-B-88429</code><span class="badge badge-ok">+ pita</span></div>
+                <div class="item"><code>QR-B-88428</code><span class="badge badge-ok">+ pita</span></div>
+                <div class="item"><code>QR-B-88427</code><span class="badge badge-ok">+ pita</span></div>
+                <div class="item"><code>QR-B-88426</code><span class="badge badge-ok">+ pita</span></div>
+              </div>
+              <div class="card mt-1" style="box-shadow:none">
+                <div class="card-bd">
+                  <p class="muted" style="margin:0 0 .4rem">Parent terakhir</p>
+                  <p class="mono" style="margin:0"><strong>QR-S-12088</strong> · Slop · 10 child · PENDING_RECEIPT setelah bal</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

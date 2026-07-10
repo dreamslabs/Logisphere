@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portal Audit — Logisphere App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>Portal Auditor</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">Read-only</div>
+        <a class="nav-link active" href="portal-audit.html"><span class="dot"></span>Dashboard</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Jejak QR</a>
+        <a class="nav-link" href="../portal.html"><span class="dot"></span>Versi website</a>
+        <div class="nav-label">Operasional</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Kembali ke app</a>
+      </div>
+      <div class="sidebar-foot"><strong>Bea Cukai · Demo</strong>Tanpa data finansial</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Portal Audit · Read-Only</h1>
+          <p>Volume produksi, pita cukai, stok, outbound — tanpa harga/HPP/upah</p>
+        </div>
+        <div class="topbar-actions"><span class="chip">Akses: Auditor</span><div class="avatar">BC</div></div>
+      </header>
+
+      <div class="content">
+        <div class="grid grid-4 mb-1">
+          <div class="stat"><span>Lolos QC hari ini</span><strong>48.200</strong><em>batang</em></div>
+          <div class="stat"><span>Pita cukai</span><strong>2.410</strong><em>terpakai</em></div>
+          <div class="stat"><span>AVAILABLE</span><strong>186</strong><em>bal</em></div>
+          <div class="stat"><span>Outbound 7h</span><strong>412</strong><em>bal shipped</em></div>
+        </div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Stok vs status</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Status</th><th>Qty bal</th><th>Boleh outbound?</th></tr></thead>
+                <tbody>
+                  <tr><td>AVAILABLE</td><td>186</td><td><span class="badge badge-ok">Ya</span></td></tr>
+                  <tr><td>RESERVED</td><td>24</td><td><span class="badge badge-danger">Tidak</span></td></tr>
+                  <tr><td>QUARANTINE</td><td>7</td><td><span class="badge badge-danger">Tidak</span></td></tr>
+                  <tr><td>PENDING_RECEIPT</td><td>12</td><td><span class="badge badge-danger">Tidak</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Pemakaian pita cukai</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Waktu</th><th>SKU</th><th>Serial</th></tr></thead>
+                <tbody>
+                  <tr><td>08:14</td><td>SKT-16</td><td class="mono">PC-2026-091122</td></tr>
+                  <tr><td>08:16</td><td>SKT-16</td><td class="mono">PC-2026-091123</td></tr>
+                  <tr><td>08:19</td><td>SKT-20</td><td class="mono">PC-2026-091124</td></tr>
+                  <tr><td>08:21</td><td>SKT-12</td><td class="mono">PC-2026-091125</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

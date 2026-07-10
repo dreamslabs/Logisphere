@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Outbound Load — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link active" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Dock Out · 02</strong>B 9123 KXT</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Outbound · Load Scan vs Manifes</h1>
+          <p>Missing / extra / wrong QR ditolak otomatis</p>
+        </div>
+        <div class="topbar-actions"><span class="chip">DO-5510 · 14/16</span><div class="avatar">LG</div></div>
+      </header>
+
+      <div class="content">
+        <div class="grid grid-3 mb-1">
+          <div class="stat"><span>Manifes</span><strong>16</strong><em>QR wajib</em></div>
+          <div class="stat"><span>Scanned</span><strong>14</strong><em>LOADED</em></div>
+          <div class="stat"><span>Missing</span><strong>2</strong><em style="color:var(--warn)">belum naik truk</em></div>
+        </div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Scan ke kendaraan</h2></div>
+            <div class="card-bd">
+              <div class="scan-box">
+                <div class="icon">OUT</div>
+                <h3>Scan QR naik truk</h3>
+                <p>Harus ada di Load Manifest DO-5510.</p>
+                <div class="scan-input">
+                  <input id="loadScan" value="QR-BAL-00771" />
+                  <button class="btn" type="button" onclick="fakeScan('loadScan','loadList','QR-BAL')">Load</button>
+                </div>
+              </div>
+              <div class="toast warn mt-1">QR-BAL-00799 ditolak · tidak ada di manifes</div>
+              <div class="list-scan mt-1" id="loadList">
+                <div class="item"><code>QR-BAL-00770</code><span class="badge badge-ok">LOADED</span></div>
+                <div class="item"><code>QR-BAL-00769</code><span class="badge badge-ok">LOADED</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Load manifest</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>QR</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">QR-BAL-00771</td><td><span class="badge badge-warn">Missing</span></td></tr>
+                  <tr><td class="mono">QR-BAL-00772</td><td><span class="badge badge-warn">Missing</span></td></tr>
+                  <tr><td class="mono">QR-BAL-00770</td><td><span class="badge badge-ok">Loaded</span></td></tr>
+                  <tr><td class="mono">QR-BAL-00769</td><td><span class="badge badge-ok">Loaded</span></td></tr>
+                  <tr><td class="mono">QR-BAL-00768</td><td><span class="badge badge-ok">Loaded</span></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-ghost btn-block mt-1" type="button" disabled>Confirm ship (lengkapi 2 QR)</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

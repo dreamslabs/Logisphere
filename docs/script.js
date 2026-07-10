@@ -1,0 +1,70 @@
+(() => {
+  const revealEls = document.querySelectorAll(".reveal");
+
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+
+    revealEls.forEach((el, i) => {
+      el.style.transitionDelay = `${Math.min(i * 0.05, 0.35)}s`;
+      io.observe(el);
+    });
+  } else {
+    revealEls.forEach((el) => el.classList.add("is-visible"));
+  }
+
+  const counters = document.querySelectorAll("[data-count]");
+  if (counters.length) {
+    const animateCount = (el) => {
+      const target = Number(el.dataset.count || 0);
+      const duration = 1100;
+      const start = performance.now();
+
+      const tick = (now) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.round(target * eased).toLocaleString("id-ID");
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+
+      requestAnimationFrame(tick);
+    };
+
+    if ("IntersectionObserver" in window) {
+      const countIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateCount(entry.target);
+              countIo.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.4 }
+      );
+      counters.forEach((el) => countIo.observe(el));
+    } else {
+      counters.forEach(animateCount);
+    }
+  }
+
+  if (!document.querySelector(".dev-watermark")) {
+    const a = document.createElement("a");
+    a.className = "dev-watermark";
+    a.href = "https://wa.me/6282116040700?text=Halo%20Gusti%2C%20saya%20tertarik%20dengan%20Logisphere";
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.title = "Hubungi Gusti Permana Putra via WhatsApp";
+    a.innerHTML = "<span>Developed by</span><strong>Gusti Permana Putra</strong>";
+    document.body.appendChild(a);
+  }
+})();

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Outbound SO/DO — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link active" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Order Desk</strong>FIFO aktif</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Outbound · Sales Order &amp; Delivery Order</h1>
+          <p>Buat DO dari stok AVAILABLE · partial ship didukung</p>
+        </div>
+        <div class="topbar-actions"><button class="btn btn-lime btn-sm" type="button">+ Sales Order</button><div class="avatar">LG</div></div>
+      </header>
+
+      <div class="content">
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Form Delivery Order</h2><span class="badge badge-info">Draft</span></div>
+            <div class="card-bd">
+              <div class="row-2">
+                <div class="field"><label>Referensi SO</label><select><option>SO-24071 · CV Nusantara Dist.</option></select></div>
+                <div class="field"><label>Tanggal kirim</label><input type="date" value="2026-07-11" /></div>
+              </div>
+              <div class="row-2">
+                <div class="field"><label>SKU</label><select><option>SKT-16 · Bal</option></select></div>
+                <div class="field"><label>Qty (bal)</label><input type="number" value="24" /></div>
+              </div>
+              <div class="row-2">
+                <div class="field"><label>Carrier / kendaraan</label><input value="B 9123 KXT · Armada Jaya" /></div>
+                <div class="field"><label>Policy</label><select><option>FIFO by received_at</option><option>FEFO</option></select></div>
+              </div>
+              <div class="flex">
+                <button class="btn" type="button">Cek stok &amp; alokasi</button>
+                <button class="btn btn-lime" type="button">Buat DO</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Daftar DO aktif</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>DO</th><th>Customer</th><th>Qty</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">DO-5512</td><td>CV Nusantara</td><td>24</td><td><span class="badge badge-warn">ALLOCATED</span></td></tr>
+                  <tr><td class="mono">DO-5511</td><td>Toko Makmur</td><td>10</td><td><span class="badge badge-info">PICKING</span></td></tr>
+                  <tr><td class="mono">DO-5510</td><td>UD Sejahtera</td><td>16</td><td><span class="badge badge-accent">LOADING</span></td></tr>
+                  <tr><td class="mono">DO-5508</td><td>PT Prima</td><td>30</td><td><span class="badge badge-ok">SHIPPED</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

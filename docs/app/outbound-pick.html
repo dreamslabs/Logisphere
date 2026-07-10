@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Outbound Pick — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link active" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>DO-5511</strong>Order picking</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Outbound · Pick List + Scan Pick</h1>
+          <p>Scan lokasi + QR · hanya unit yang di-reserve untuk DO ini</p>
+        </div>
+        <div class="topbar-actions"><span class="chip">18 / 24 picked</span><div class="avatar">WH</div></div>
+      </header>
+
+      <div class="content">
+        <div class="mb-1"><div class="flex-between mb-1"><span class="muted">Progress picking DO-5511</span><strong>75%</strong></div><div class="progress"><i style="width:75%"></i></div></div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Scan pick</h2></div>
+            <div class="card-bd">
+              <div class="split-scan">
+                <div class="field" style="margin:0"><label>Lokasi</label><input value="FG-A-R08-B01" /></div>
+                <div class="field" style="margin:0"><label>QR Bal</label><input id="pickScan" value="QR-BAL-00888" /></div>
+              </div>
+              <button class="btn btn-block mt-1" type="button" onclick="fakeScan('pickScan','pickList','QR-BAL')">Konfirmasi pick</button>
+              <div class="list-scan mt-1" id="pickList">
+                <div class="item"><code>QR-BAL-00887</code><span class="badge badge-ok">PICKED</span></div>
+                <div class="item"><code>QR-BAL-00886</code><span class="badge badge-ok">PICKED</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Pick list</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Lokasi</th><th>QR</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>R08-B01</td><td class="mono">QR-BAL-00888</td><td><span class="badge badge-warn">Next</span></td></tr>
+                  <tr><td>R08-B02</td><td class="mono">QR-BAL-00889</td><td><span class="badge">Reserved</span></td></tr>
+                  <tr><td>R09-B01</td><td class="mono">QR-BAL-00890</td><td><span class="badge">Reserved</span></td></tr>
+                  <tr><td>R07-B04</td><td class="mono">QR-BAL-00880</td><td><span class="badge badge-ok">Picked</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

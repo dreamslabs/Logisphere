@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portal Audit — Logisphere</title>
+  <meta name="description" content="Portal audit read-only Logisphere untuk Bea Cukai." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="portal-page">
+  <header class="site-header portal-header">
+    <a class="logo" href="index.html">Logisphere</a>
+    <div class="portal-badge">Portal Audit · Read-Only</div>
+    <nav>
+      <a href="index.html">Beranda</a>
+      <a class="nav-cta" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20akses%20portal%20audit%20Logisphere" target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+  </header>
+
+  <main class="portal-main">
+    <div class="portal-hero-strip reveal">
+      <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1600&q=80" alt="Suasana gudang barang jadi" width="1600" height="420" />
+      <div class="portal-hero-copy">
+        <h1>Dashboard Pemeriksa</h1>
+        <p>Akses terbatas Bea Cukai. Data real-time dari sistem internal—tanpa harga, HPP, atau upah.</p>
+      </div>
+    </div>
+
+    <div class="metrics reveal">
+      <article>
+        <p class="metric-label">Batang lolos QC</p>
+        <p class="metric-value" data-count="48200">0</p>
+      </article>
+      <article>
+        <p class="metric-label">Reject QC</p>
+        <p class="metric-value" data-count="860">0</p>
+      </article>
+      <article>
+        <p class="metric-label">Pita cukai terpakai</p>
+        <p class="metric-value" data-count="2410">0</p>
+      </article>
+      <article>
+        <p class="metric-label">Bal AVAILABLE</p>
+        <p class="metric-value" data-count="186">0</p>
+      </article>
+    </div>
+
+    <div class="portal-two reveal">
+      <section class="portal-panel">
+        <h2>Volume outbound (7 hari)</h2>
+        <div class="bar-chart" aria-hidden="true">
+          <div style="--h:42%"><span>Sen</span></div>
+          <div style="--h:58%"><span>Sel</span></div>
+          <div style="--h:35%"><span>Rab</span></div>
+          <div style="--h:72%"><span>Kam</span></div>
+          <div style="--h:64%"><span>Jum</span></div>
+          <div style="--h:28%"><span>Sab</span></div>
+          <div style="--h:18%"><span>Min</span></div>
+        </div>
+        <p class="portal-note">Total keluar: <strong>412 bal</strong> · Status SHIPPED</p>
+      </section>
+
+      <section class="portal-panel">
+        <h2>Status stok gudang</h2>
+        <ul class="status-list">
+          <li><span>AVAILABLE</span><strong>186 bal</strong></li>
+          <li><span>QUARANTINE</span><strong>7 bal</strong></li>
+          <li><span>PENDING_RECEIPT</span><strong>12 bal</strong></li>
+          <li><span>RESERVED</span><strong>24 bal</strong></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="portal-panel reveal">
+      <h2>Hirarki kemasan terlacak</h2>
+      <div class="pack-visual">
+        <div class="pack-node">
+          <img src="https://images.unsplash.com/photo-1605745341112-85968b19335b?auto=format&fit=crop&w=400&q=80" alt="" loading="lazy" />
+          <strong>Bungkus</strong>
+          <span>12 / 16 / 20 batang + QR + pita cukai</span>
+        </div>
+        <div class="pack-node">
+          <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80" alt="" loading="lazy" />
+          <strong>Slop</strong>
+          <span>10 bungkus · scan QR agregasi</span>
+        </div>
+        <div class="pack-node">
+          <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80" alt="" loading="lazy" />
+          <strong>Bal</strong>
+          <span>20 slop · unit inbound gudang</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="portal-panel reveal">
+      <h2>Log pemakaian pita cukai</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>SKU</th>
+            <th>QR Bungkus</th>
+            <th>Serial pita</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>11 Jul 2026 · 08:14</td>
+            <td>SKT-16</td>
+            <td>QR-B-88421</td>
+            <td>PC-2026-091122</td>
+          </tr>
+          <tr>
+            <td>11 Jul 2026 · 08:16</td>
+            <td>SKT-16</td>
+            <td>QR-B-88422</td>
+            <td>PC-2026-091123</td>
+          </tr>
+          <tr>
+            <td>11 Jul 2026 · 08:19</td>
+            <td>SKT-20</td>
+            <td>QR-B-88423</td>
+            <td>PC-2026-091124</td>
+          </tr>
+          <tr>
+            <td>11 Jul 2026 · 08:21</td>
+            <td>SKT-12</td>
+            <td>QR-B-88424</td>
+            <td>PC-2026-091125</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="portal-note">Demo presentasi · mode <strong>read-only</strong> · Hubungi Bobby Prasetyo untuk akses resmi.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Logisphere</strong> Portal Audit — pengawasan tanpa mengubah data operasional.</p>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20akses%20portal%20audit%20Logisphere" target="_blank" rel="noopener" aria-label="Chat WhatsApp Bobby Prasetyo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 3.5A11 11 0 0 0 2.4 17.7L1.5 22.5l4.9-.9A11 11 0 1 0 20.5 3.5zm-8.5 17a9.1 9.1 0 0 1-4.6-1.3l-.3-.2-2.9.5.5-2.8-.2-.3a9.1 9.1 0 1 1 7.5 4.1zm5-6.8c-.3-.1-1.6-.8-1.9-.9s-.4-.1-.6.1-.7.9-.8 1-.3.2-.6.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5.1-.3c0-.1 0-.3-.1-.4s-.6-1.4-.8-1.9-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3a2 2 0 0 0-.6 1.5 3.5 3.5 0 0 0 .7 1.9 8 8 0 0 0 3.1 3 11 11 0 0 0 2 .8 2.4 2.4 0 0 0 1.6-.4 2 2 0 0 0 .8-1.3c.1-.3.1-.5 0-.6z"/></svg>
+  </a>
+
+  <script src="script.js"></script>
+</body>
+</html>
