@@ -28,3 +28,61 @@ function fakeScan(inputId, listId, prefix) {
   a.innerHTML = "<span>Developed by</span><strong>Gusti Permana Putra</strong>";
   document.body.appendChild(a);
 })();
+
+(function setupMobileNav() {
+  const app = document.querySelector(".app");
+  const sidebar = document.querySelector(".sidebar");
+  if (!app || !sidebar) return;
+
+  document.querySelectorAll(".card-bd").forEach((bd) => {
+    const table = bd.querySelector(":scope > table");
+    if (table && !table.parentElement.classList.contains("table-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      table.replaceWith(wrap);
+      wrap.appendChild(table);
+    }
+  });
+
+  if (document.querySelector(".mobile-topbar")) return;
+
+  const topbar = document.createElement("div");
+  topbar.className = "mobile-topbar";
+  topbar.innerHTML = `
+    <button class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">
+      <span></span>
+    </button>
+    <strong>Logisphere</strong>
+    <span style="width:42px"></span>
+  `;
+
+  const backdrop = document.createElement("div");
+  backdrop.className = "sidebar-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+
+  app.insertBefore(topbar, app.firstChild);
+  app.insertBefore(backdrop, sidebar);
+
+  const toggle = topbar.querySelector(".menu-toggle");
+
+  const setOpen = (open) => {
+    sidebar.classList.toggle("is-open", open);
+    backdrop.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    document.body.style.overflow = open ? "hidden" : "";
+  };
+
+  toggle.addEventListener("click", () => {
+    setOpen(!sidebar.classList.contains("is-open"));
+  });
+
+  backdrop.addEventListener("click", () => setOpen(false));
+
+  sidebar.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOpen(false);
+  });
+})();

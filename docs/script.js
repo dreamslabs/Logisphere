@@ -67,4 +67,31 @@
     a.innerHTML = "<span>Developed by</span><strong>Gusti Permana Putra</strong>";
     document.body.appendChild(a);
   }
+
+  const nav = document.getElementById("site-nav");
+  const toggle = document.querySelector(".nav-toggle");
+  if (nav && toggle) {
+    const setOpen = (open) => {
+      nav.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+
+    toggle.addEventListener("click", () => {
+      setOpen(!nav.classList.contains("is-open"));
+    });
+
+    nav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false));
+    });
+  }
+
+  document.querySelectorAll(".portal-panel").forEach((panel) => {
+    const table = panel.querySelector(":scope > table");
+    if (table && !table.parentElement.classList.contains("table-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      table.replaceWith(wrap);
+      wrap.appendChild(table);
+    }
+  });
 })();
