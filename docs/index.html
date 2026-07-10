@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Logisphere — Jejak Produksi & Gudang yang Siap Diaudit</title>
+  <meta name="description" content="Logisphere: pelacakan produksi, scan QR, gudang, dan portal audit read-only untuk Bea Cukai. Hubungi Bobby Prasetyo." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="index.html">Logisphere</a>
+    <nav>
+      <a href="#jejak">Jejak End-to-End</a>
+      <a href="#produksi">Alur Produksi</a>
+      <a href="#portal">Portal Audit</a>
+      <a href="app/index.html">UI App</a>
+      <a class="nav-cta" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20info%20Logisphere" target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-media" role="img" aria-label="Gudang dan logistik industri"></div>
+      <div class="hero-content">
+        <p class="brand">Logisphere</p>
+        <h1>Setiap batang, bungkus, slop, dan bal punya jejak digital.</h1>
+        <p class="lede">Sistem MES + WMS internal pabrik dengan scan QR dan portal audit read-only untuk Bea Cukai.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="portal.html">Buka Portal Audit</a>
+          <a class="btn btn-ghost" href="app/index.html">Lihat UI Aplikasi</a>
+          <a class="btn btn-ghost" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20info%20Logisphere" target="_blank" rel="noopener">Chat WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="jejak" class="section journey">
+      <div class="section-inner">
+        <h2>Dari bahan baku sampai truk keluar</h2>
+        <p class="section-lede">Satu rantai digital: inbound → produksi → packing QR → gudang → outbound. Stok hanya siap kirim jika status AVAILABLE.</p>
+      </div>
+
+      <div class="journey-track" aria-label="Alur end-to-end Logisphere">
+        <article class="journey-card reveal">
+          <div class="journey-img" style="--img:url('https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=900&q=80')"></div>
+          <div class="journey-copy">
+            <span>01</span>
+            <h3>Inbound RM &amp; Pita Cukai</h3>
+            <p>Penerimaan bahan baku dan label regulasi ke gudang dengan GRN, lot, dan status stok.</p>
+          </div>
+        </article>
+
+        <article class="journey-card reveal">
+          <div class="journey-img" style="--img:url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=80')"></div>
+          <div class="journey-copy">
+            <span>02</span>
+            <h3>MES: Pelinting → QC</h3>
+            <p>Hasil kerja dicatat. Lolos vs reject dipisah. Hanya yang lolos masuk packing.</p>
+          </div>
+        </article>
+
+        <article class="journey-card reveal">
+          <div class="journey-img" style="--img:url('https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=900&q=80')"></div>
+          <div class="journey-copy">
+            <span>03</span>
+            <h3>Packing + Scan QR</h3>
+            <p>Pita cukai dipasang, QR ditempel, lalu agregasi 10 bungkus → slop, 20 slop → bal.</p>
+          </div>
+        </article>
+
+        <article class="journey-card reveal">
+          <div class="journey-img" style="--img:url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80')"></div>
+          <div class="journey-copy">
+            <span>04</span>
+            <h3>Inbound FG &amp; Putaway</h3>
+            <p>Bal di-scan masuk gudang, diletakkan ke rack, baru berstatus AVAILABLE.</p>
+          </div>
+        </article>
+
+        <article class="journey-card reveal">
+          <div class="journey-img" style="--img:url('https://images.unsplash.com/photo-1601584115197-04ecc1da58d3?auto=format&fit=crop&w=900&q=80')"></div>
+          <div class="journey-copy">
+            <span>05</span>
+            <h3>Outbound Scan</h3>
+            <p>SO/DO → alokasi → pick → load scan. QR di luar manifes ditolak. Anti-kebocoran.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="produksi" class="section produksi">
+      <div class="section-inner">
+        <h2>Alur produksi SKT yang terlacak</h2>
+        <p class="section-lede">Hirarki kemasan: bungkus 12/16/20 batang · 10 bungkus = 1 slop · 20 slop = 1 bal.</p>
+
+        <div class="prod-flow">
+          <figure class="prod-step reveal">
+            <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=800&q=80" alt="Area produksi dan operator lini" width="800" height="520" loading="lazy" />
+            <figcaption>
+              <strong>Pelinting</strong>
+              <span>Hasil kerja harian masuk stasiun QC.</span>
+            </figcaption>
+          </figure>
+
+          <div class="prod-arrow" aria-hidden="true"></div>
+
+          <figure class="prod-step reveal">
+            <img src="https://images.unsplash.com/photo-1582719471384-894fbb16e074?auto=format&fit=crop&w=800&q=80" alt="Pemeriksaan kualitas produk" width="800" height="520" loading="lazy" />
+            <figcaption>
+              <strong>QC Lolos / Reject</strong>
+              <span>Reject tidak packing. Lolos jadi dasar upah borongan.</span>
+            </figcaption>
+          </figure>
+
+          <div class="prod-arrow" aria-hidden="true"></div>
+
+          <figure class="prod-step reveal">
+            <img src="https://images.unsplash.com/photo-1578574577315-52ac17532aa1?auto=format&fit=crop&w=800&q=80" alt="Proses packing dan pelabelan" width="800" height="520" loading="lazy" />
+            <figcaption>
+              <strong>Packing + Pita Cukai</strong>
+              <span>Bungkus dipasangi pita cukai dan label QR unik.</span>
+            </figcaption>
+          </figure>
+
+          <div class="prod-arrow" aria-hidden="true"></div>
+
+          <figure class="prod-step reveal">
+            <img src="https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&w=800&q=80" alt="Pemindaian kode QR pada kemasan" width="800" height="520" loading="lazy" />
+            <figcaption>
+              <strong>Scan QR Agregasi</strong>
+              <span>10 bungkus → 1 QR slop · 20 slop → 1 QR bal.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <aside class="hierarchy reveal" aria-label="Hirarki kemasan">
+          <div>
+            <em>Bungkus</em>
+            <strong>12 / 16 / 20</strong>
+            <span>batang</span>
+          </div>
+          <div class="hierarchy-join">→</div>
+          <div>
+            <em>Slop</em>
+            <strong>10</strong>
+            <span>bungkus</span>
+          </div>
+          <div class="hierarchy-join">→</div>
+          <div>
+            <em>Bal</em>
+            <strong>20</strong>
+            <span>slop</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="portal" class="section portal-pitch">
+      <div class="section-inner portal-grid">
+        <div>
+          <h2>Portal Audit Bea Cukai</h2>
+          <p class="section-lede">Akses read-only untuk pemeriksa. Lihat volume, pita cukai, dan stok—tanpa data finansial pabrik.</p>
+          <ul class="checklist">
+            <li>Volume produksi &amp; inbound FG</li>
+            <li>Riwayat pemakaian pita cukai</li>
+            <li>Stok AVAILABLE vs QUARANTINE</li>
+            <li>Volume outbound per periode</li>
+            <li>Jejak genealogy QR (parent–child)</li>
+          </ul>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="portal.html">Masuk Portal Demo</a>
+            <a class="btn btn-ghost-dark" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20akses%20portal%20audit%20Logisphere" target="_blank" rel="noopener">Minta Akses via WA</a>
+          </div>
+        </div>
+        <aside class="portal-preview" aria-label="Pratinjau portal">
+          <div class="preview-bar">
+            <span></span><span></span><span></span>
+            <em>audit.logisphere.id</em>
+          </div>
+          <div class="preview-body">
+            <p class="preview-label">Batang lolos QC hari ini</p>
+            <p class="preview-metric">48.200 <small>unit terverifikasi</small></p>
+            <div class="preview-split">
+              <div>
+                <p class="preview-label">Pita cukai</p>
+                <p class="preview-metric sm">2.410</p>
+              </div>
+              <div>
+                <p class="preview-label">Bal AVAILABLE</p>
+                <p class="preview-metric sm">186</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="kontak" class="section kontak">
+      <div class="section-inner">
+        <h2>Hubungi langsung</h2>
+        <p class="section-lede">Klik tombol di bawah untuk chat WhatsApp. Siap presentasi ke Bea Cukai dan mitra pabrik.</p>
+        <p class="contact-name">Bobby Prasetyo</p>
+        <p class="contact-role">Perwakilan produk &amp; mitra pabrik</p>
+        <a class="btn btn-whatsapp" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20info%20Logisphere" target="_blank" rel="noopener">
+          WhatsApp 0815-6977-222
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Logisphere</strong> — MES, WMS, scan QR, dan portal audit read-only.</p>
+    <p class="footnote">Mendukung tata kelola internal pabrik dan transparansi audit. Bukan klaim integrasi resmi dengan CEISA 4.0.</p>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/628156977222?text=Halo%20Pak%20Bobby%2C%20saya%20ingin%20info%20Logisphere" target="_blank" rel="noopener" aria-label="Chat WhatsApp Bobby Prasetyo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 3.5A11 11 0 0 0 2.4 17.7L1.5 22.5l4.9-.9A11 11 0 1 0 20.5 3.5zm-8.5 17a9.1 9.1 0 0 1-4.6-1.3l-.3-.2-2.9.5.5-2.8-.2-.3a9.1 9.1 0 1 1 7.5 4.1zm5-6.8c-.3-.1-1.6-.8-1.9-.9s-.4-.1-.6.1-.7.9-.8 1-.3.2-.6.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5.1-.3c0-.1 0-.3-.1-.4s-.6-1.4-.8-1.9-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3a2 2 0 0 0-.6 1.5 3.5 3.5 0 0 0 .7 1.9 8 8 0 0 0 3.1 3 11 11 0 0 0 2 .8 2.4 2.4 0 0 0 1.6-.4 2 2 0 0 0 .8-1.3c.1-.3.1-.5 0-.6z"/></svg>
+  </a>
+
+  <script src="script.js"></script>
+</body>
+</html>

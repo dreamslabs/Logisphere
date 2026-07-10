@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confirm Ship — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link active" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Ready to ship</strong>Manifes lengkap</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Outbound · Confirm Ship</h1>
+          <p>Post DO · stok keluar · QR tidak bisa di-ship ulang</p>
+        </div>
+        <div class="topbar-actions"><span class="chip">DO-5508</span><div class="avatar">LG</div></div>
+      </header>
+
+      <div class="content">
+        <div class="toast">scanned_set == manifest_set · siap posting</div>
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Ringkasan pengiriman</h2></div>
+            <div class="card-bd stack">
+              <div class="kpi-mini">
+                <div><span>Customer</span><strong style="font-size:1rem">PT Prima</strong></div>
+                <div><span>Qty</span><strong>30 bal</strong></div>
+                <div><span>Kendaraan</span><strong style="font-size:1rem">B 4451 YN</strong></div>
+                <div><span>Seal</span><strong style="font-size:1rem">SL-9921</strong></div>
+              </div>
+              <div class="field"><label>Catatan</label><textarea rows="2">Muat penuh · seal terpasang · berangkat 09:40</textarea></div>
+              <div class="flex">
+                <button class="btn btn-lime" type="button">Confirm Ship → SHIPPED</button>
+                <button class="btn btn-ghost" type="button">Cetak surat jalan</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Dampak inventori</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Efek</th><th>Detail</th></tr></thead>
+                <tbody>
+                  <tr><td>Status QR</td><td>LOADED → SHIPPED</td></tr>
+                  <tr><td>Stok gudang</td><td>−30 bal AVAILABLE</td></tr>
+                  <tr><td>Stock ledger</td><td>Append-only audit ditulis</td></tr>
+                  <tr><td>Portal audit</td><td>Volume outbound bertambah</td></tr>
+                  <tr><td>Re-ship</td><td><span class="badge badge-danger">Diblokir</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

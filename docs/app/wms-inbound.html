@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WMS Inbound FG — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link active" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Gudang FG-01</strong>Dock B · Receiving</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>WMS · Inbound Barang Jadi</h1>
+          <p>Draft dari MES → scan QR Bal → status RECEIVED</p>
+        </div>
+        <div class="topbar-actions"><span class="chip">GRN-FG-00421</span><div class="avatar">WH</div></div>
+      </header>
+
+      <div class="content">
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Inbound FG draft</h2><span class="badge badge-warn">3 terbuka</span></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Draft</th><th>Batch</th><th>Bal</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">INB-7781</td><td>PB-0711-A</td><td>12</td><td><span class="badge badge-warn">Partial</span></td></tr>
+                  <tr><td class="mono">INB-7780</td><td>PB-0710-C</td><td>8</td><td><span class="badge badge-info">Open</span></td></tr>
+                  <tr><td class="mono">INB-7779</td><td>PB-0710-B</td><td>20</td><td><span class="badge badge-ok">Complete</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Scan receive Bal</h2></div>
+            <div class="card-bd">
+              <div class="scan-box">
+                <div class="icon">IN</div>
+                <h3>Scan QR tingkat tertinggi</h3>
+                <p>Validasi: tenant, belum received, status PENDING_RECEIPT.</p>
+                <div class="scan-input">
+                  <input id="inScan" value="QR-BAL-00912" />
+                  <button class="btn" type="button" onclick="fakeScan('inScan','inList','QR-BAL')">Receive</button>
+                </div>
+              </div>
+              <div class="list-scan mt-1" id="inList">
+                <div class="item"><code>QR-BAL-00911</code><span class="badge badge-ok">RECEIVED</span></div>
+                <div class="item"><code>QR-BAL-00910</code><span class="badge badge-ok">RECEIVED</span></div>
+                <div class="item"><code>QR-BAL-00909</code><span class="badge badge-danger">Mismatch</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

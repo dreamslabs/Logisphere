@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-visual">
+      <div>
+        <div class="chip" style="background:rgba(200,227,106,.2);color:#c8e36a;margin-bottom:1rem">MES · WMS · Audit</div>
+        <h1>Logisphere</h1>
+        <p>Jejak produksi, packing QR, gudang, dan outbound dalam satu sistem multi-tenant.</p>
+      </div>
+    </section>
+    <section class="login-panel">
+      <form class="login-card" action="mes-qc.html">
+        <h2>Masuk aplikasi</h2>
+        <p class="sub">Pilih tenant, gudang, dan zona kerja sebelum mulai shift.</p>
+
+        <div class="field">
+          <label>Tenant / Pabrik</label>
+          <select>
+            <option>PT Mitra Kretek Sejahtera</option>
+            <option>Demo Tenant FMCG</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Email / ID Operator</label>
+          <input type="text" value="operator.qc@mitra.local" />
+        </div>
+        <div class="field">
+          <label>Kata sandi</label>
+          <input type="password" value="••••••••" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Gudang</label>
+            <select>
+              <option>FG-01 Gudang Barang Jadi</option>
+              <option>RM-01 Gudang Bahan Baku</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Zona kerja</label>
+            <select>
+              <option>QC / Packing</option>
+              <option>FG Putaway</option>
+              <option>Staging Out</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-block btn-lime" type="submit">Masuk ke Dashboard</button>
+        <p class="muted mt-1" style="font-size:0.8rem;text-align:center">Demo UI · data contoh untuk screenshot</p>
+      </form>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

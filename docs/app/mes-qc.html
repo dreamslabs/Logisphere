@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MES QC — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link active" data-page="mes-qc" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" data-page="mes-packing" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Shift A · 07:00–15:00</strong>Zona: QC / Packing</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>MES · Hasil Pelinting &amp; QC</h1>
+          <p>Catat lolos vs reject. Hanya yang lolos boleh masuk packing.</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip">Batch PB-2026-0711-A</span>
+          <div class="avatar">QC</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="grid grid-4 mb-1">
+          <div class="stat"><span>Target shift</span><strong>52.000</strong><em>batang</em></div>
+          <div class="stat"><span>Lolos QC</span><strong>48.200</strong><em>+1.240 jam ini</em></div>
+          <div class="stat"><span>Reject</span><strong>860</strong><em>1.75% reject rate</em></div>
+          <div class="stat"><span>Operator aktif</span><strong>24</strong><em>pelinting</em></div>
+        </div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Input hasil kerja</h2><span class="badge badge-accent">Live</span></div>
+            <div class="card-bd">
+              <div class="row-2">
+                <div class="field"><label>ID Pelinting</label><input value="PLT-014 · Siti Aminah" /></div>
+                <div class="field"><label>SKU</label><select><option>SKT-16 (16 batang/bungkus)</option><option>SKT-12</option><option>SKT-20</option></select></div>
+              </div>
+              <div class="row-3">
+                <div class="field"><label>Hasil kotor</label><input type="number" value="2100" /></div>
+                <div class="field"><label>Lolos QC</label><input type="number" value="2040" /></div>
+                <div class="field"><label>Reject</label><input type="number" value="60" /></div>
+              </div>
+              <div class="field"><label>Catatan reject</label><textarea rows="2">Ujung tidak rata · 40 · Kertas robek · 20</textarea></div>
+              <div class="flex">
+                <button class="btn btn-lime" type="button">Simpan &amp; lanjut packing</button>
+                <button class="btn btn-ghost" type="button">Simpan draft</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Log QC hari ini</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Waktu</th><th>Pelinting</th><th>Lolos</th><th>Reject</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>08:12</td><td>PLT-014</td><td>2.040</td><td>60</td><td><span class="badge badge-ok">Posted</span></td></tr>
+                  <tr><td>08:05</td><td>PLT-008</td><td>1.980</td><td>45</td><td><span class="badge badge-ok">Posted</span></td></tr>
+                  <tr><td>07:58</td><td>PLT-021</td><td>1.760</td><td>90</td><td><span class="badge badge-warn">Review</span></td></tr>
+                  <tr><td>07:41</td><td>PLT-003</td><td>2.100</td><td>30</td><td><span class="badge badge-ok">Posted</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

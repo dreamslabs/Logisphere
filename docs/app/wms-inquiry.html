@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WMS Inquiry — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link active" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Trace Inquiry</strong>Forward &amp; backward</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>WMS · Inquiry QR / Lokasi</h1>
+          <p>Genealogy parent–child, status, dokumen terkait</p>
+        </div>
+        <div class="topbar-actions"><div class="avatar">WH</div></div>
+      </header>
+
+      <div class="content">
+        <section class="card mb-1">
+          <div class="card-bd">
+            <div class="scan-input">
+              <input value="QR-BAL-00908" style="flex:1" />
+              <button class="btn" type="button">Cari</button>
+              <button class="btn btn-ghost" type="button">Cari bin</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Detail unit</h2><span class="badge badge-ok">AVAILABLE</span></div>
+            <div class="card-bd stack">
+              <div class="kpi-mini">
+                <div><span>Level</span><strong>Bal</strong></div>
+                <div><span>SKU</span><strong>SKT-16</strong></div>
+                <div><span>Lokasi</span><strong>R08-B01</strong></div>
+                <div><span>Received</span><strong>10 Jul</strong></div>
+              </div>
+              <div>
+                <p class="muted" style="margin:0 0 .4rem">Dokumen</p>
+                <p style="margin:0">GRN-FG-00418 · Batch PB-0710-B · Tidak ada DO aktif</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Genealogy</h2></div>
+            <div class="card-bd">
+              <div class="stack">
+                <div class="item list-scan"><div class="item" style="margin:0"><code>QR-BAL-00908</code><span class="badge badge-accent">Parent</span></div></div>
+                <div class="list-scan">
+                  <div class="item"><code>QR-S-12001 … QR-S-12020</code><span class="badge">20 slop</span></div>
+                  <div class="item"><code>200 bungkus</code><span class="badge">child</span></div>
+                  <div class="item"><code>Pita cukai terikat</code><span class="badge badge-ok">200 serial</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

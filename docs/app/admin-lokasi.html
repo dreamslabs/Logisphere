@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Lokasi — Logisphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>Logisphere</strong><small>PT Mitra Kretek</small></div></div>
+      <div class="nav-group">
+        <div class="nav-label">MES</div>
+        <a class="nav-link" href="mes-qc.html"><span class="dot"></span>Pelinting + QC</a>
+        <a class="nav-link" href="mes-packing.html"><span class="dot"></span>Packing + QR</a>
+        <div class="nav-label">WMS</div>
+        <a class="nav-link" href="wms-inbound.html"><span class="dot"></span>Inbound FG</a>
+        <a class="nav-link" href="wms-putaway.html"><span class="dot"></span>Putaway</a>
+        <a class="nav-link" href="wms-inquiry.html"><span class="dot"></span>Inquiry QR</a>
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link" href="outbound-so.html"><span class="dot"></span>SO / DO</a>
+        <a class="nav-link" href="outbound-pick.html"><span class="dot"></span>Picking</a>
+        <a class="nav-link" href="outbound-load.html"><span class="dot"></span>Load Scan</a>
+        <a class="nav-link" href="outbound-ship.html"><span class="dot"></span>Confirm Ship</a>
+        <div class="nav-label">Lainnya</div>
+        <a class="nav-link active" href="admin-lokasi.html"><span class="dot"></span>Admin Lokasi</a>
+        <a class="nav-link" href="portal-audit.html"><span class="dot"></span>Portal Audit</a>
+      </div>
+      <div class="sidebar-foot"><strong>Tenant Admin</strong>Konfigurasi master</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Admin · Master Lokasi &amp; Toleransi</h1>
+          <p>Warehouse → Zone → Rack → Bin · policy variance inbound</p>
+        </div>
+        <div class="topbar-actions"><button class="btn btn-lime btn-sm" type="button">+ Lokasi</button><div class="avatar">AD</div></div>
+      </header>
+
+      <div class="content">
+        <div class="tabs">
+          <button class="tab active" type="button">Lokasi</button>
+          <button class="tab" type="button">Toleransi variance</button>
+          <button class="tab" type="button">Hirarki kemasan</button>
+        </div>
+
+        <div class="grid grid-2">
+          <section class="card">
+            <div class="card-hd"><h2>Struktur lokasi</h2></div>
+            <div class="card-bd" style="padding-top:0">
+              <table>
+                <thead><tr><th>Kode</th><th>Tipe</th><th>Parent</th><th>Kapasitas</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">FG-01</td><td>Warehouse</td><td>—</td><td>—</td></tr>
+                  <tr><td class="mono">FG-A</td><td>Zone FG</td><td>FG-01</td><td>—</td></tr>
+                  <tr><td class="mono">R12</td><td>Rack</td><td>FG-A</td><td>40 bal</td></tr>
+                  <tr><td class="mono">B04</td><td>Bin</td><td>R12</td><td>4 bal</td></tr>
+                  <tr><td class="mono">QUAR</td><td>Zone Quarantine</td><td>FG-01</td><td>—</td></tr>
+                  <tr><td class="mono">STG-OUT</td><td>Staging Out</td><td>FG-01</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-hd"><h2>Policy tenant</h2></div>
+            <div class="card-bd">
+              <div class="field"><label>Toleransi variance inbound RM (%)</label><input type="number" value="2" /></div>
+              <div class="field"><label>Putaway wajib sebelum AVAILABLE</label><select><option>Ya</option><option>Tidak</option></select></div>
+              <div class="field"><label>Auto-create inbound FG saat Bal terbentuk</label><select><option>Ya</option><option>Tidak</option></select></div>
+              <div class="field"><label>Default alokasi</label><select><option>FIFO</option><option>FEFO</option></select></div>
+              <button class="btn" type="button">Simpan konfigurasi</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
