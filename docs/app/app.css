@@ -749,6 +749,7 @@ tr:hover td { background: #f7faf8; }
   .stack-table td[data-label="Kapasitas"],
   .stack-table td[data-label="Boleh outbound?"],
   .stack-table td[data-label="Serial"],
+  .stack-table td[data-label="Seri"],
   .stack-table.cols-2 td[data-label="Detail"],
   .stack-table.cols-2 td[data-label="Status"] {
     grid-column: 1 / -1;

@@ -906,7 +906,6 @@ th {
   .scroll-hint {
     display: inline;
   }
-}
 
   .prod-arrow {
     display: none;
@@ -933,26 +932,28 @@ th {
     grid-auto-columns: minmax(240px, 78vw);
     padding-bottom: 1.75rem;
   }
-}
 
-@media (max-width: 700px) {
   .site-header {
     background: rgba(10, 63, 55, 0.96);
     flex-wrap: wrap;
+    row-gap: 0;
   }
 
   .nav-toggle {
     display: grid;
     margin-left: auto;
+    z-index: 40;
   }
 
   .site-header nav {
     display: none;
     width: 100%;
+    flex-basis: 100%;
     flex-direction: column;
     align-items: stretch;
     gap: 0.35rem;
-    padding: 0.75rem 0 0.25rem;
+    padding: 0.85rem 0 0.35rem;
+    order: 3;
   }
 
   .site-header nav.is-open {
@@ -961,9 +962,9 @@ th {
 
   .site-header nav a {
     display: block;
-    padding: 0.75rem 0.85rem;
+    padding: 0.8rem 0.9rem;
     border-radius: 8px;
-    background: rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.08);
     opacity: 1;
   }
 
@@ -971,6 +972,18 @@ th {
     text-align: center;
   }
 
+  .portal-header {
+    flex-wrap: wrap;
+  }
+
+  .portal-header .portal-badge {
+    order: 2;
+    width: 100%;
+    margin-top: 0.35rem;
+  }
+}
+
+@media (max-width: 700px) {
   .hero-content {
     padding-bottom: 8vh;
   }
