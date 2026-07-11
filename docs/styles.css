@@ -579,6 +579,23 @@ img {
   font-size: 0.82rem;
 }
 
+.footer-dev {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.footer-dev a {
+  color: var(--pine);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.footer-dev a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 .wa-float {
   position: fixed;
   right: 1.2rem;

@@ -57,7 +57,12 @@
     }
   }
 
-  if (!document.querySelector(".dev-watermark")) {
+  // Halaman depan: kredit developer sudah di footer — jangan inject watermark mengambang
+  const isLanding =
+    document.body.classList.contains("landing-page") ||
+    document.querySelector(".site-footer .footer-dev");
+
+  if (!isLanding && !document.querySelector(".dev-watermark")) {
     const a = document.createElement("a");
     a.className = "dev-watermark";
     a.href = "https://wa.me/6282116040700?text=Halo%20Gusti%2C%20saya%20tertarik%20dengan%20Logisphere";
