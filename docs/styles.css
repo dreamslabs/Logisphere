@@ -601,20 +601,22 @@ img {
   right: 1.2rem;
   bottom: 1.2rem;
   z-index: 40;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 3.6rem;
+  height: 3.6rem;
   display: grid;
   place-items: center;
-  background: var(--wa);
-  color: #fff;
+  background: transparent;
   border-radius: 50%;
   box-shadow: 0 8px 24px rgba(21, 32, 28, 0.22);
   animation: pulse-wa 2.4s ease-in-out infinite;
+  overflow: hidden;
 }
 
-.wa-float svg {
-  width: 1.55rem;
-  height: 1.55rem;
+.wa-float img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .wa-float:hover {
