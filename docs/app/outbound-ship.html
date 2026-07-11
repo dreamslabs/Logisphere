@@ -52,13 +52,13 @@
             <div class="card-hd"><h2>Ringkasan pengiriman</h2></div>
             <div class="card-bd stack">
               <div class="kpi-mini">
-                <div><span>Customer</span><strong style="font-size:1rem">PT Prima</strong></div>
+                <div><span>Customer</span><strong class="kpi-text">PT Prima</strong></div>
                 <div><span>Qty</span><strong>30 bal</strong></div>
-                <div><span>Kendaraan</span><strong style="font-size:1rem">B 4451 YN</strong></div>
-                <div><span>Seal</span><strong style="font-size:1rem">SL-9921</strong></div>
+                <div><span>Kendaraan</span><strong class="kpi-text">B 4451 YN</strong></div>
+                <div><span>Seal</span><strong class="kpi-text">SL-9921</strong></div>
               </div>
               <div class="field"><label>Catatan</label><textarea rows="2">Muat penuh · seal terpasang · berangkat 09:40</textarea></div>
-              <div class="flex">
+              <div class="flex form-actions">
                 <button class="btn btn-lime" type="button">Confirm Ship → SHIPPED</button>
                 <button class="btn btn-ghost" type="button">Cetak surat jalan</button>
               </div>
@@ -68,16 +68,33 @@
           <section class="card">
             <div class="card-hd"><h2>Dampak inventori</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Efek</th><th>Detail</th></tr></thead>
-                <tbody>
-                  <tr><td>Status QR</td><td>LOADED → SHIPPED</td></tr>
-                  <tr><td>Stok gudang</td><td>−30 bal AVAILABLE</td></tr>
-                  <tr><td>Stock ledger</td><td>Append-only audit ditulis</td></tr>
-                  <tr><td>Portal audit</td><td>Volume outbound bertambah</td></tr>
-                  <tr><td>Re-ship</td><td><span class="badge badge-danger">Diblokir</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table cols-2">
+                  <thead><tr><th>Efek</th><th>Detail</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Efek">Status QR</td>
+                      <td data-label="Detail">LOADED → SHIPPED</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Efek">Stok gudang</td>
+                      <td data-label="Detail">−30 bal AVAILABLE</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Efek">Stock ledger</td>
+                      <td data-label="Detail">Append-only audit ditulis</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Efek">Portal audit</td>
+                      <td data-label="Detail">Volume outbound bertambah</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Efek">Re-ship</td>
+                      <td data-label="Detail"><span class="badge badge-danger">Diblokir</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>

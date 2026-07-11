@@ -54,12 +54,12 @@
                 <div class="scan-box">
                   <div class="icon">QR</div>
                   <h3>Scan barang</h3>
-                  <input value="QR-BAL-00911" style="width:100%;margin-top:.5rem;padding:.65rem;border:1px solid var(--line);border-radius:8px" />
+                  <input class="scan-field" value="QR-BAL-00911" />
                 </div>
                 <div class="scan-box">
                   <div class="icon">LOC</div>
                   <h3>Scan lokasi</h3>
-                  <input value="FG-A-R12-B04" style="width:100%;margin-top:.5rem;padding:.65rem;border:1px solid var(--line);border-radius:8px" />
+                  <input class="scan-field" value="FG-A-R12-B04" />
                 </div>
               </div>
               <div class="toast mt-1">Lokasi cocok dengan usulan sistem</div>
@@ -70,15 +70,33 @@
           <section class="card">
             <div class="card-hd"><h2>Antrian putaway</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>QR</th><th>Usulan</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td class="mono">QR-BAL-00911</td><td>R12-B04</td><td><span class="badge badge-info">In progress</span></td></tr>
-                  <tr><td class="mono">QR-BAL-00910</td><td>R12-B05</td><td><span class="badge badge-warn">Queued</span></td></tr>
-                  <tr><td class="mono">QR-BAL-00908</td><td>R08-B01</td><td><span class="badge badge-ok">Done</span></td></tr>
-                  <tr><td class="mono">QR-BAL-00907</td><td>R08-B02</td><td><span class="badge badge-ok">Done</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table">
+                  <thead><tr><th>QR</th><th>Usulan</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="QR" class="mono">QR-BAL-00911</td>
+                      <td data-label="Usulan">R12-B04</td>
+                      <td data-label="Status"><span class="badge badge-info">In progress</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="QR" class="mono">QR-BAL-00910</td>
+                      <td data-label="Usulan">R12-B05</td>
+                      <td data-label="Status"><span class="badge badge-warn">Queued</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="QR" class="mono">QR-BAL-00908</td>
+                      <td data-label="Usulan">R08-B01</td>
+                      <td data-label="Status"><span class="badge badge-ok">Done</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="QR" class="mono">QR-BAL-00907</td>
+                      <td data-label="Usulan">R08-B02</td>
+                      <td data-label="Status"><span class="badge badge-ok">Done</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>

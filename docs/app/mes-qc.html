@@ -56,7 +56,7 @@
           <div class="stat"><span>Operator aktif</span><strong>24</strong><em>pelinting</em></div>
         </div>
 
-        <div class="grid grid-2">
+        <div class="grid grid-2 qc-layout">
           <section class="card">
             <div class="card-hd"><h2>Input hasil kerja</h2><span class="badge badge-accent">Live</span></div>
             <div class="card-bd">
@@ -64,13 +64,13 @@
                 <div class="field"><label>ID Pelinting</label><input value="PLT-014 · Siti Aminah" /></div>
                 <div class="field"><label>SKU</label><select><option>SKT-16 (16 batang/bungkus)</option><option>SKT-12</option><option>SKT-20</option></select></div>
               </div>
-              <div class="row-3">
+              <div class="row-3 qc-qty-row">
                 <div class="field"><label>Hasil kotor</label><input type="number" value="2100" /></div>
                 <div class="field"><label>Lolos QC</label><input type="number" value="2040" /></div>
                 <div class="field"><label>Reject</label><input type="number" value="60" /></div>
               </div>
               <div class="field"><label>Catatan reject</label><textarea rows="2">Ujung tidak rata · 40 · Kertas robek · 20</textarea></div>
-              <div class="flex">
+              <div class="flex form-actions">
                 <button class="btn btn-lime" type="button">Simpan &amp; lanjut packing</button>
                 <button class="btn btn-ghost" type="button">Simpan draft</button>
               </div>
@@ -80,15 +80,41 @@
           <section class="card">
             <div class="card-hd"><h2>Log QC hari ini</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Waktu</th><th>Pelinting</th><th>Lolos</th><th>Reject</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>08:12</td><td>PLT-014</td><td>2.040</td><td>60</td><td><span class="badge badge-ok">Posted</span></td></tr>
-                  <tr><td>08:05</td><td>PLT-008</td><td>1.980</td><td>45</td><td><span class="badge badge-ok">Posted</span></td></tr>
-                  <tr><td>07:58</td><td>PLT-021</td><td>1.760</td><td>90</td><td><span class="badge badge-warn">Review</span></td></tr>
-                  <tr><td>07:41</td><td>PLT-003</td><td>2.100</td><td>30</td><td><span class="badge badge-ok">Posted</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table">
+                  <thead><tr><th>Waktu</th><th>Pelinting</th><th>Lolos</th><th>Reject</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Waktu">08:12</td>
+                      <td data-label="Pelinting">PLT-014</td>
+                      <td data-label="Lolos">2.040</td>
+                      <td data-label="Reject">60</td>
+                      <td data-label="Status"><span class="badge badge-ok">Posted</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">08:05</td>
+                      <td data-label="Pelinting">PLT-008</td>
+                      <td data-label="Lolos">1.980</td>
+                      <td data-label="Reject">45</td>
+                      <td data-label="Status"><span class="badge badge-ok">Posted</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">07:58</td>
+                      <td data-label="Pelinting">PLT-021</td>
+                      <td data-label="Lolos">1.760</td>
+                      <td data-label="Reject">90</td>
+                      <td data-label="Status"><span class="badge badge-warn">Review</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">07:41</td>
+                      <td data-label="Pelinting">PLT-003</td>
+                      <td data-label="Lolos">2.100</td>
+                      <td data-label="Reject">30</td>
+                      <td data-label="Status"><span class="badge badge-ok">Posted</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>

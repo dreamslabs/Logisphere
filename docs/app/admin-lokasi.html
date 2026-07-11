@@ -56,17 +56,49 @@
           <section class="card">
             <div class="card-hd"><h2>Struktur lokasi</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Kode</th><th>Tipe</th><th>Parent</th><th>Kapasitas</th></tr></thead>
-                <tbody>
-                  <tr><td class="mono">FG-01</td><td>Warehouse</td><td>—</td><td>—</td></tr>
-                  <tr><td class="mono">FG-A</td><td>Zone FG</td><td>FG-01</td><td>—</td></tr>
-                  <tr><td class="mono">R12</td><td>Rack</td><td>FG-A</td><td>40 bal</td></tr>
-                  <tr><td class="mono">B04</td><td>Bin</td><td>R12</td><td>4 bal</td></tr>
-                  <tr><td class="mono">QUAR</td><td>Zone Quarantine</td><td>FG-01</td><td>—</td></tr>
-                  <tr><td class="mono">STG-OUT</td><td>Staging Out</td><td>FG-01</td><td>—</td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table">
+                  <thead><tr><th>Kode</th><th>Tipe</th><th>Parent</th><th>Kapasitas</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Kode" class="mono">FG-01</td>
+                      <td data-label="Tipe">Warehouse</td>
+                      <td data-label="Parent">—</td>
+                      <td data-label="Kapasitas">—</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Kode" class="mono">FG-A</td>
+                      <td data-label="Tipe">Zone FG</td>
+                      <td data-label="Parent">FG-01</td>
+                      <td data-label="Kapasitas">—</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Kode" class="mono">R12</td>
+                      <td data-label="Tipe">Rack</td>
+                      <td data-label="Parent">FG-A</td>
+                      <td data-label="Kapasitas">40 bal</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Kode" class="mono">B04</td>
+                      <td data-label="Tipe">Bin</td>
+                      <td data-label="Parent">R12</td>
+                      <td data-label="Kapasitas">4 bal</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Kode" class="mono">QUAR</td>
+                      <td data-label="Tipe">Zone Quarantine</td>
+                      <td data-label="Parent">FG-01</td>
+                      <td data-label="Kapasitas">—</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Kode" class="mono">STG-OUT</td>
+                      <td data-label="Tipe">Staging Out</td>
+                      <td data-label="Parent">FG-01</td>
+                      <td data-label="Kapasitas">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
 
@@ -77,7 +109,9 @@
               <div class="field"><label>Putaway wajib sebelum AVAILABLE</label><select><option>Ya</option><option>Tidak</option></select></div>
               <div class="field"><label>Auto-create inbound FG saat Bal terbentuk</label><select><option>Ya</option><option>Tidak</option></select></div>
               <div class="field"><label>Default alokasi</label><select><option>FIFO</option><option>FEFO</option></select></div>
-              <button class="btn" type="button">Simpan konfigurasi</button>
+              <div class="form-actions">
+                <button class="btn btn-block" type="button">Simpan konfigurasi</button>
+              </div>
             </div>
           </section>
         </div>
