@@ -62,7 +62,7 @@
                 <div class="field"><label>Carrier / kendaraan</label><input value="B 9123 KXT · Armada Jaya" /></div>
                 <div class="field"><label>Policy</label><select><option>FIFO by received_at</option><option>FEFO</option></select></div>
               </div>
-              <div class="flex">
+              <div class="flex form-actions">
                 <button class="btn" type="button">Cek stok &amp; alokasi</button>
                 <button class="btn btn-lime" type="button">Buat DO</button>
               </div>
@@ -72,15 +72,37 @@
           <section class="card">
             <div class="card-hd"><h2>Daftar DO aktif</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>DO</th><th>Customer</th><th>Qty</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td class="mono">DO-5512</td><td>CV Nusantara</td><td>24</td><td><span class="badge badge-warn">ALLOCATED</span></td></tr>
-                  <tr><td class="mono">DO-5511</td><td>Toko Makmur</td><td>10</td><td><span class="badge badge-info">PICKING</span></td></tr>
-                  <tr><td class="mono">DO-5510</td><td>UD Sejahtera</td><td>16</td><td><span class="badge badge-accent">LOADING</span></td></tr>
-                  <tr><td class="mono">DO-5508</td><td>PT Prima</td><td>30</td><td><span class="badge badge-ok">SHIPPED</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table">
+                  <thead><tr><th>DO</th><th>Customer</th><th>Qty</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="DO" class="mono">DO-5512</td>
+                      <td data-label="Customer">CV Nusantara</td>
+                      <td data-label="Qty">24</td>
+                      <td data-label="Status"><span class="badge badge-warn">ALLOCATED</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="DO" class="mono">DO-5511</td>
+                      <td data-label="Customer">Toko Makmur</td>
+                      <td data-label="Qty">10</td>
+                      <td data-label="Status"><span class="badge badge-info">PICKING</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="DO" class="mono">DO-5510</td>
+                      <td data-label="Customer">UD Sejahtera</td>
+                      <td data-label="Qty">16</td>
+                      <td data-label="Status"><span class="badge badge-accent">LOADING</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="DO" class="mono">DO-5508</td>
+                      <td data-label="Customer">PT Prima</td>
+                      <td data-label="Qty">30</td>
+                      <td data-label="Status"><span class="badge badge-ok">SHIPPED</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>

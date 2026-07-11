@@ -67,15 +67,33 @@
           <section class="card">
             <div class="card-hd"><h2>Pick list</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Lokasi</th><th>QR</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>R08-B01</td><td class="mono">QR-BAL-00888</td><td><span class="badge badge-warn">Next</span></td></tr>
-                  <tr><td>R08-B02</td><td class="mono">QR-BAL-00889</td><td><span class="badge">Reserved</span></td></tr>
-                  <tr><td>R09-B01</td><td class="mono">QR-BAL-00890</td><td><span class="badge">Reserved</span></td></tr>
-                  <tr><td>R07-B04</td><td class="mono">QR-BAL-00880</td><td><span class="badge badge-ok">Picked</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table cols-3">
+                  <thead><tr><th>Lokasi</th><th>QR</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Lokasi">R08-B01</td>
+                      <td data-label="QR" class="mono">QR-BAL-00888</td>
+                      <td data-label="Status"><span class="badge badge-warn">Next</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Lokasi">R08-B02</td>
+                      <td data-label="QR" class="mono">QR-BAL-00889</td>
+                      <td data-label="Status"><span class="badge">Reserved</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Lokasi">R09-B01</td>
+                      <td data-label="QR" class="mono">QR-BAL-00890</td>
+                      <td data-label="Status"><span class="badge">Reserved</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Lokasi">R07-B04</td>
+                      <td data-label="QR" class="mono">QR-BAL-00880</td>
+                      <td data-label="Status"><span class="badge badge-ok">Picked</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>

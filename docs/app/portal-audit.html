@@ -48,30 +48,66 @@
           <section class="card">
             <div class="card-hd"><h2>Stok vs status</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Status</th><th>Qty bal</th><th>Boleh outbound?</th></tr></thead>
-                <tbody>
-                  <tr><td>AVAILABLE</td><td>186</td><td><span class="badge badge-ok">Ya</span></td></tr>
-                  <tr><td>RESERVED</td><td>24</td><td><span class="badge badge-danger">Tidak</span></td></tr>
-                  <tr><td>QUARANTINE</td><td>7</td><td><span class="badge badge-danger">Tidak</span></td></tr>
-                  <tr><td>PENDING_RECEIPT</td><td>12</td><td><span class="badge badge-danger">Tidak</span></td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table cols-3">
+                  <thead><tr><th>Status</th><th>Qty bal</th><th>Boleh outbound?</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Status">AVAILABLE</td>
+                      <td data-label="Qty bal">186</td>
+                      <td data-label="Boleh outbound?"><span class="badge badge-ok">Ya</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Status">RESERVED</td>
+                      <td data-label="Qty bal">24</td>
+                      <td data-label="Boleh outbound?"><span class="badge badge-danger">Tidak</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Status">QUARANTINE</td>
+                      <td data-label="Qty bal">7</td>
+                      <td data-label="Boleh outbound?"><span class="badge badge-danger">Tidak</span></td>
+                    </tr>
+                    <tr>
+                      <td data-label="Status">PENDING_RECEIPT</td>
+                      <td data-label="Qty bal">12</td>
+                      <td data-label="Boleh outbound?"><span class="badge badge-danger">Tidak</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
 
           <section class="card">
             <div class="card-hd"><h2>Pemakaian pita cukai</h2></div>
             <div class="card-bd" style="padding-top:0">
-              <table>
-                <thead><tr><th>Waktu</th><th>SKU</th><th>Serial</th></tr></thead>
-                <tbody>
-                  <tr><td>08:14</td><td>SKT-16</td><td class="mono">PC-2026-091122</td></tr>
-                  <tr><td>08:16</td><td>SKT-16</td><td class="mono">PC-2026-091123</td></tr>
-                  <tr><td>08:19</td><td>SKT-20</td><td class="mono">PC-2026-091124</td></tr>
-                  <tr><td>08:21</td><td>SKT-12</td><td class="mono">PC-2026-091125</td></tr>
-                </tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="stack-table cols-3">
+                  <thead><tr><th>Waktu</th><th>SKU</th><th>Serial</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Waktu">08:14</td>
+                      <td data-label="SKU">SKT-16</td>
+                      <td data-label="Serial" class="mono">PC-2026-091122</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">08:16</td>
+                      <td data-label="SKU">SKT-16</td>
+                      <td data-label="Serial" class="mono">PC-2026-091123</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">08:19</td>
+                      <td data-label="SKU">SKT-20</td>
+                      <td data-label="Serial" class="mono">PC-2026-091124</td>
+                    </tr>
+                    <tr>
+                      <td data-label="Waktu">08:21</td>
+                      <td data-label="SKU">SKT-12</td>
+                      <td data-label="Serial" class="mono">PC-2026-091125</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>
