@@ -1,11 +1,35 @@
 {% extends "layouts/app.html" %}
 {% block title %}Wave Pick — Logisphere{% endblock %}
 {% block page_title %}Outbound · Wave Picking{% endblock %}
-{% block page_sub %}Daftar pick gabungan · {{ total_lines }} baris{% endblock %}
+{% block page_sub %}Scan gabungan · {{ total_lines }} baris aktif{% endblock %}
 
 {% block content %}
 <section class="card">
-  <div class="card-hd"><h2>DO aktif (ALLOCATED / PICKING)</h2></div>
+  <div class="card-hd"><h2>Scan pick (wave)</h2></div>
+  <div class="card-bd">
+    <p class="muted form-section-hint">Pilih baris di tabel, scan QR — atau buka DO di <a href="{% url 'outbound_pick' %}">Picking</a>.</p>
+    <form method="post" class="stack" data-qr-scan-form data-qr-scan-auto-submit>
+      {% csrf_token %}
+      {% for field in scan_form %}
+      {% if field.name != 'do_id' %}
+      {% include "includes/form_field.html" with field=field %}
+      {% endif %}
+      {% endfor %}
+      <div class="field">
+        <label>DO</label>
+        <select class="input" name="do_id" required>
+          <option value="">— pilih DO —</option>
+          {% for d in dos %}
+          <option value="{{ d.pk }}">{{ d.do_no }} · {{ d.sales_order.customer.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-lime btn-sm" type="submit">Pick scan</button>
+    </form>
+  </div>
+</section>
+<section class="card" style="margin-top:1rem">
+  <div class="card-hd"><h2>DO aktif</h2></div>
   <div class="card-bd">
     <div class="table-wrap">
       <table class="stack-table">
@@ -26,7 +50,7 @@
   </div>
 </section>
 <section class="card" style="margin-top:1rem">
-  <div class="card-hd"><h2>Semua baris pick</h2></div>
+  <div class="card-hd"><h2>Baris pick</h2></div>
   <div class="card-bd">
     <div class="table-wrap">
       <table class="stack-table">
@@ -42,7 +66,6 @@
         </tbody>
       </table>
     </div>
-    <p class="muted" style="margin-top:0.75rem">Gunakan halaman <a href="{% url 'outbound_pick' %}">Picking</a> untuk scan per DO.</p>
   </div>
 </section>
 {% endblock %}

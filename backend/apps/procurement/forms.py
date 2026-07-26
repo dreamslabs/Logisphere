@@ -3,6 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.forms import inlineformset_factory
 
+from apps.operations.form_widgets import AutocompleteSelect, input_attrs
 from apps.operations.models import Supplier
 
 from .models import MaterialRequest, MaterialRequestLine, PurchaseOrder, PurchaseOrderLine, RawMaterial
@@ -13,8 +14,8 @@ class RawMaterialForm(forms.ModelForm):
         model = RawMaterial
         fields = ["code", "name", "unit", "is_active"]
         widgets = {
-            "code": forms.TextInput(attrs={"class": "input"}),
-            "name": forms.TextInput(attrs={"class": "input"}),
+            "code": forms.TextInput(attrs=input_attrs({"placeholder": "RM-TOB-01"})),
+            "name": forms.TextInput(attrs=input_attrs()),
             "unit": forms.Select(attrs={"class": "input"}),
         }
 
@@ -24,9 +25,9 @@ class PurchaseOrderForm(forms.ModelForm):
         model = PurchaseOrder
         fields = ["po_no", "asn_no", "supplier", "expected_date", "notes", "status"]
         widgets = {
-            "po_no": forms.TextInput(attrs={"class": "input"}),
-            "asn_no": forms.TextInput(attrs={"class": "input"}),
-            "supplier": forms.Select(attrs={"class": "input"}),
+            "po_no": forms.TextInput(attrs=input_attrs()),
+            "asn_no": forms.TextInput(attrs=input_attrs()),
+            "supplier": AutocompleteSelect(ac_type="supplier"),
             "expected_date": forms.DateInput(attrs={"class": "input", "type": "date"}),
             "notes": forms.Textarea(attrs={"class": "input", "rows": 2}),
             "status": forms.Select(attrs={"class": "input"}),
@@ -47,8 +48,8 @@ class PurchaseOrderLineForm(forms.ModelForm):
         model = PurchaseOrderLine
         fields = ["material", "qty_ordered"]
         widgets = {
-            "material": forms.Select(attrs={"class": "input"}),
-            "qty_ordered": forms.NumberInput(attrs={"class": "input", "step": "0.001"}),
+            "material": AutocompleteSelect(ac_type="raw_material"),
+            "qty_ordered": forms.NumberInput(attrs=input_attrs({"step": "0.001"})),
         }
 
     def __init__(self, *args, tenant=None, **kwargs):
@@ -71,7 +72,7 @@ class MaterialRequestForm(forms.ModelForm):
         model = MaterialRequest
         fields = ["request_no", "notes", "status"]
         widgets = {
-            "request_no": forms.TextInput(attrs={"class": "input"}),
+            "request_no": forms.TextInput(attrs=input_attrs()),
             "notes": forms.Textarea(attrs={"class": "input", "rows": 2}),
             "status": forms.Select(attrs={"class": "input"}),
         }
@@ -93,8 +94,8 @@ class MaterialRequestLineForm(forms.ModelForm):
         model = MaterialRequestLine
         fields = ["material", "qty_requested"]
         widgets = {
-            "material": forms.Select(attrs={"class": "input"}),
-            "qty_requested": forms.NumberInput(attrs={"class": "input", "step": "0.001"}),
+            "material": AutocompleteSelect(ac_type="raw_material"),
+            "qty_requested": forms.NumberInput(attrs=input_attrs({"step": "0.001"})),
         }
 
     def __init__(self, *args, tenant=None, **kwargs):

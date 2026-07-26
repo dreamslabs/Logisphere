@@ -25,3 +25,13 @@ def notify_low_stock(tenant, sku_code, available_count, threshold=5):
         f"Tersedia {available_count} bal — perlu replenishment.",
         "/outbound/so/",
     )
+
+
+def notify_variance_rm(tenant, lot_no, variance_pct, po_no, material_code):
+    return create_ops_notification(
+        tenant,
+        OpsNotification.Kind.VARIANCE,
+        f"Variance RM: {lot_no}",
+        f"{material_code} variance {variance_pct:.1f}% pada PO {po_no} — lot di karantina.",
+        "/supply/inbound-rm/karantina/",
+    )

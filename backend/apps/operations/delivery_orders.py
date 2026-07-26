@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from .models import DeliveryOrder, DeliveryOrderLine, PackagingUnit, SalesOrder
 from .notifications import notify_low_stock
-from .policy import tenant_requires_putaway, tenant_uses_fifo
+from .policy import order_available_units, tenant_requires_putaway
 
 
 def count_available_bals(tenant, sku):
@@ -23,14 +23,10 @@ def _available_units_queryset(tenant, sku):
         sku=sku,
         unit_level=PackagingUnit.Level.BAL,
         status=PackagingUnit.Status.AVAILABLE,
-    )
+    ).exclude(status=PackagingUnit.Status.QUARANTINE)
     if tenant_requires_putaway(tenant):
         qs = qs.filter(location__isnull=False)
-    if tenant_uses_fifo(tenant):
-        qs = qs.order_by("created_at", "id")
-    else:
-        qs = qs.order_by("id")
-    return qs
+    return order_available_units(qs, tenant)
 
 
 @transaction.atomic
@@ -162,10 +158,17 @@ def scan_pick_line(do, tenant, qr_code):
         return False, "QR tidak terdaftar di DO ini."
     if line.pick_status == "PICKED":
         return False, "Bal sudah di-pick."
+    unit = line.unit
+    if unit.status == PackagingUnit.Status.QUARANTINE:
+        return False, "Unit dalam karantina — tidak bisa di-pick."
+    if unit.status not in (
+        PackagingUnit.Status.AVAILABLE,
+        PackagingUnit.Status.RESERVED,
+    ):
+        return False, f"Status unit {unit.get_status_display()} tidak valid untuk pick."
 
     line.pick_status = "PICKED"
     line.save(update_fields=["pick_status"])
-    unit = line.unit
     unit.status = PackagingUnit.Status.PICKED
     unit.save(update_fields=["status"])
 
@@ -193,10 +196,12 @@ def scan_load_line(do, tenant, qr_code):
         return False, "Bal harus di-pick terlebih dahulu."
     if line.load_status == "LOADED":
         return False, "Bal sudah di-load."
+    unit = line.unit
+    if unit.status != PackagingUnit.Status.PICKED:
+        return False, f"Unit harus PICKED (sekarang {unit.get_status_display()})."
 
     line.load_status = "LOADED"
     line.save(update_fields=["load_status"])
-    unit = line.unit
     unit.status = PackagingUnit.Status.LOADED
     unit.save(update_fields=["status"])
     return True, None

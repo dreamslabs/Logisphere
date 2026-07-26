@@ -1,6 +1,7 @@
 """API operasional untuk mobile / PDA."""
 
-from rest_framework import status
+from django.utils import timezone
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,9 +9,9 @@ from rest_framework.views import APIView
 from apps.tenants.middleware import get_request_tenant
 from apps.tenants.module_registry import tenant_feature_enabled
 
-from .delivery_orders import scan_load_line, scan_pick_line
+from .delivery_orders import confirm_ship_do, scan_load_line, scan_pick_line
 from .inbound_service import receive_bal_unit
-from .models import DeliveryOrder, PackagingUnit
+from .models import DeliveryOrder, Location, PackagingUnit, PutawayTask
 
 
 class _TenantAPIView(APIView):
@@ -25,9 +26,9 @@ class _TenantAPIView(APIView):
 
 class ScanReceiveAPIView(_TenantAPIView):
     def post(self, request):
-        if not tenant_feature_enabled(self.get_tenant(request), "inbound_fg"):
-            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         tenant = self.get_tenant(request)
+        if not tenant_feature_enabled(tenant, "inbound_fg"):
+            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         qr = (request.data.get("qr_code") or "").strip()
         if not qr:
             return Response({"ok": False, "error": "missing_qr"}, status=400)
@@ -44,11 +45,42 @@ class ScanReceiveAPIView(_TenantAPIView):
         return Response({"ok": False, "error": err}, status=400)
 
 
+class ScanPutawayAPIView(_TenantAPIView):
+    def post(self, request):
+        tenant = self.get_tenant(request)
+        if not tenant_feature_enabled(tenant, "wms_putaway"):
+            return Response({"ok": False, "error": "feature_disabled"}, status=403)
+        qr = (request.data.get("qr_code") or "").strip()
+        loc_code = (request.data.get("location_code") or "").strip()
+        if not qr or not loc_code:
+            return Response({"ok": False, "error": "missing_fields"}, status=400)
+        unit = PackagingUnit.objects.filter(tenant=tenant, qr_code=qr).first()
+        location = Location.objects.filter(tenant=tenant, code=loc_code).first()
+        if not unit or not location:
+            return Response({"ok": False, "error": "not_found"}, status=404)
+        if unit.status not in (
+            PackagingUnit.Status.RECEIVED,
+            PackagingUnit.Status.AVAILABLE,
+        ):
+            return Response(
+                {"ok": False, "error": f"invalid_status_{unit.status}"},
+                status=400,
+            )
+        unit.status = PackagingUnit.Status.AVAILABLE
+        unit.location = location
+        unit.save(update_fields=["status", "location"])
+        PutawayTask.objects.filter(tenant=tenant, unit=unit).update(
+            status=PutawayTask.Status.DONE,
+            completed_at=timezone.now(),
+        )
+        return Response({"ok": True, "qr_code": qr, "location": loc_code, "status": unit.status})
+
+
 class ScanPickAPIView(_TenantAPIView):
     def post(self, request):
-        if not tenant_feature_enabled(self.get_tenant(request), "outbound_pick"):
-            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         tenant = self.get_tenant(request)
+        if not tenant_feature_enabled(tenant, "outbound_pick"):
+            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         qr = (request.data.get("qr_code") or "").strip()
         do_id = request.data.get("do_id")
         if not qr or not do_id:
@@ -64,9 +96,9 @@ class ScanPickAPIView(_TenantAPIView):
 
 class ScanLoadAPIView(_TenantAPIView):
     def post(self, request):
-        if not tenant_feature_enabled(self.get_tenant(request), "outbound_load"):
-            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         tenant = self.get_tenant(request)
+        if not tenant_feature_enabled(tenant, "outbound_load"):
+            return Response({"ok": False, "error": "feature_disabled"}, status=403)
         qr = (request.data.get("qr_code") or "").strip()
         do_id = request.data.get("do_id")
         if not qr or not do_id:
@@ -78,3 +110,22 @@ class ScanLoadAPIView(_TenantAPIView):
         if ok:
             return Response({"ok": True, "qr_code": qr})
         return Response({"ok": False, "error": err}, status=400)
+
+
+class ConfirmShipAPIView(_TenantAPIView):
+    def post(self, request):
+        tenant = self.get_tenant(request)
+        if not tenant_feature_enabled(tenant, "outbound_ship"):
+            return Response({"ok": False, "error": "feature_disabled"}, status=403)
+        do_id = request.data.get("do_id")
+        if not do_id:
+            return Response({"ok": False, "error": "missing_do_id"}, status=400)
+        do = DeliveryOrder.objects.filter(pk=do_id, tenant=tenant).first()
+        if not do:
+            return Response({"ok": False, "error": "do_not_found"}, status=404)
+        if do.status != DeliveryOrder.Status.LOADING:
+            return Response({"ok": False, "error": "do_not_loading"}, status=400)
+        if do.lines.exclude(load_status="LOADED").exists():
+            return Response({"ok": False, "error": "not_all_loaded"}, status=400)
+        confirm_ship_do(do)
+        return Response({"ok": True, "do_no": do.do_no, "status": do.status})

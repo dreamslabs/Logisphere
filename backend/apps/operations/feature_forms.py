@@ -66,9 +66,21 @@ class ReturnScanForm(forms.Form):
 
 
 class StockOpnameForm(forms.Form):
+    ADJUSTMENT_CHOICES = [
+        ("count", "Catatan saja (tidak ubah status)"),
+        ("missing", "Hilang / tidak ditemukan → karantina"),
+        ("found_ok", "Ditemukan → AVAILABLE"),
+        ("hold", "Hold karantina"),
+    ]
+
     qr_code = forms.CharField(
         label="Scan unit",
         widget=forms.TextInput(attrs={**QR_SCAN, "placeholder": "Scan QR bal"}),
+    )
+    adjustment_type = forms.ChoiceField(
+        label="Tindakan",
+        choices=ADJUSTMENT_CHOICES,
+        widget=forms.Select(attrs={"class": "input"}),
     )
     reason = forms.CharField(
         label="Alasan",
@@ -79,6 +91,14 @@ class StockOpnameForm(forms.Form):
         label="Catatan",
         required=False,
         widget=forms.Textarea(attrs={"class": "input", "rows": 2}),
+    )
+
+
+class WavePickScanForm(forms.Form):
+    do_id = forms.IntegerField(widget=forms.HiddenInput())
+    qr_code = forms.CharField(
+        label="Scan pick wave",
+        widget=forms.TextInput(attrs={**QR_SCAN, "placeholder": "Scan QR bal"}),
     )
 
 

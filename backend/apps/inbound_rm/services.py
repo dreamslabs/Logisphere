@@ -97,6 +97,15 @@ def receive_po_line(tenant, po, po_line, qty_received, lot_no, location, user):
     grn.save(update_fields=["status"])
 
     if variance_flag:
+        from apps.operations.notifications import notify_variance_rm
+
+        notify_variance_rm(
+            tenant,
+            lot_no,
+            float(variance),
+            po.po_no,
+            po_line.material.code,
+        )
         return True, f"Diterima ke karantina — variance {variance:.1f}% (> {tolerance}%)."
     return True, f"Lot {lot_no} diterima ({qty_received} {po_line.material.unit})."
 

@@ -78,6 +78,12 @@
           </div>
         </div>
         <div class="topbar-actions">
+          {% if tenant_features.ops_notifications and ops_unread_count %}
+          <a class="notif-trigger ops-notif-link" href="{% url 'ops_notifications' %}" aria-label="{{ ops_unread_count }} notifikasi operasional">
+            <span aria-hidden="true">⚠</span>
+            <span class="notif-badge">{{ ops_unread_count }}</span>
+          </a>
+          {% endif %}
           {% if user.role == 'tenant_owner' %}
           <div class="notif-menu" data-notif-menu>
             <button type="button" class="notif-trigger" aria-expanded="false" aria-label="Notifikasi tagihan">

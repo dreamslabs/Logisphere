@@ -99,6 +99,7 @@ class Command(BaseCommand):
         self._print_credentials()
 
     def _clear(self):
+        self._clear_supply()
         BillingNotification.objects.all().delete()
         TenantBillingLedger.objects.all().delete()
         DeliveryOrderLine.objects.all().delete()
@@ -227,6 +228,7 @@ class Command(BaseCommand):
         self._create_inbound_drafts(tenant, batches, prefix)
         self._create_putaway_tasks(tenant, bal_units, locations)
         self._create_sales_and_delivery(tenant, customers, skus, bal_units, prefix)
+        self._seed_supply_chain(tenant, prefix, locations, batches, wh_rm)
 
     def _create_skus(self, tenant, prefix):
         stems_cycle = [12, 16, 20]
@@ -475,6 +477,126 @@ class Command(BaseCommand):
                 pick_status="PICKED" if do_status in picked_statuses else "RESERVED",
                 load_status="LOADED" if do_status in loaded_statuses else "PENDING",
             )
+
+    def _clear_supply(self):
+        try:
+            from apps.material_issue.models import MaterialIssue, MaterialIssueLine
+            from apps.inbound_rm.models import GoodsReceiptRM, GoodsReceiptRMLine, RawMaterialLot
+            from apps.procurement.models import (
+                MaterialRequest,
+                MaterialRequestLine,
+                PurchaseOrder,
+                PurchaseOrderLine,
+                RawMaterial,
+            )
+
+            MaterialIssueLine.objects.all().delete()
+            MaterialIssue.objects.all().delete()
+            GoodsReceiptRMLine.objects.all().delete()
+            GoodsReceiptRM.objects.all().delete()
+            RawMaterialLot.objects.all().delete()
+            PurchaseOrderLine.objects.all().delete()
+            PurchaseOrder.objects.all().delete()
+            MaterialRequestLine.objects.all().delete()
+            MaterialRequest.objects.all().delete()
+            RawMaterial.objects.all().delete()
+        except ImportError:
+            pass
+
+    def _seed_supply_chain(self, tenant, prefix, locations, batches, wh_rm):
+        try:
+            from apps.material_issue.models import MaterialIssue, MaterialIssueLine
+            from apps.material_issue.services import next_issue_no, post_material_issue
+            from apps.inbound_rm.models import RawMaterialLot
+            from apps.inbound_rm.services import receive_po_line
+            from apps.procurement.models import PurchaseOrder, PurchaseOrderLine, RawMaterial
+            from apps.operations.models import Supplier
+        except ImportError:
+            return
+
+        rm_loc = next((l for l in locations if l.zone_type == Location.ZoneType.RM), locations[0])
+        supplier = Supplier.objects.filter(tenant=tenant).first()
+        if not supplier:
+            return
+
+        materials = []
+        rm_names = [
+            ("TOB-LEAF", "Tembakau rajangan"),
+            ("PAPER-IN", "Kertas dalam"),
+            ("FILTER-ROD", "Filter rod"),
+            ("INK-REG", "Tinta regulasi"),
+            ("WRAP-FOIL", "Foil bungkus"),
+        ]
+        for code, name in rm_names:
+            materials.append(
+                RawMaterial.objects.create(
+                    tenant=tenant,
+                    code=f"{prefix}-{code}",
+                    name=name,
+                    unit=RawMaterial.Unit.KG if len(materials) < 3 else RawMaterial.Unit.LOT,
+                )
+            )
+
+        for i in range(1, 6):
+            po = PurchaseOrder.objects.create(
+                tenant=tenant,
+                po_no=f"{prefix}-PO-{i:03d}",
+                asn_no=f"ASN-{prefix}-{i:03d}",
+                supplier=supplier,
+                expected_date=date.today() + timedelta(days=7),
+                status=PurchaseOrder.Status.APPROVED,
+            )
+            for j, mat in enumerate(materials[:3], start=1):
+                PurchaseOrderLine.objects.create(
+                    purchase_order=po,
+                    material=mat,
+                    qty_ordered=Decimal("100") + Decimal(j * 10),
+                )
+
+        po_first = PurchaseOrder.objects.filter(tenant=tenant).order_by("pk").first()
+        if po_first:
+            line = po_first.lines.first()
+            if line:
+                receive_po_line(
+                    tenant,
+                    po_first,
+                    line,
+                    Decimal("109"),
+                    f"{prefix}-LOT-001",
+                    rm_loc.code,
+                    None,
+                )
+            line2 = po_first.lines.exclude(pk=line.pk).first() if line else None
+            if line2:
+                receive_po_line(
+                    tenant,
+                    po_first,
+                    line2,
+                    Decimal("50"),
+                    f"{prefix}-LOT-VAR",
+                    rm_loc.code,
+                    None,
+                )
+
+        lot = RawMaterialLot.objects.filter(
+            tenant=tenant,
+            status=RawMaterialLot.Status.AVAILABLE,
+        ).first()
+        batch = batches[0] if batches else None
+        if lot and batch:
+            issue = MaterialIssue.objects.create(
+                tenant=tenant,
+                issue_no=next_issue_no(tenant),
+                batch=batch,
+                status=MaterialIssue.Status.DRAFT,
+                notes="Seed demo issue RM",
+            )
+            MaterialIssueLine.objects.create(
+                issue=issue,
+                lot=lot,
+                qty_issued=Decimal("5"),
+            )
+            post_material_issue(issue)
 
     def _ensure_billing(self):
         PlatformBillingConfig.get_solo()

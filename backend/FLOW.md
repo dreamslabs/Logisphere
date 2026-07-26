@@ -61,7 +61,8 @@ flowchart TB
 **Catatan implementasi saat ini:**
 - Cabang aktif untuk modul MES/WMS/Outbound ditentukan oleh **session switcher** topbar + `TenantMembership`.
 - Owner dapat punya banyak cabang; pekerja di-assign per cabang via membership.
-- Kebijakan tenant (`fifo_policy`, `putaway_required`, `variance_tolerance_pct`) disimpan tetapi **belum di-enforce** di logika view.
+- Kebijakan tenant (`fifo_policy`, `putaway_required`, `variance_tolerance_pct`) dapat diatur di **Master Lokasi** dan **di-enforce** saat alokasi DO (FIFO/FEFO, putaway) serta inbound RM (variance → karantina + notifikasi).
+- Toggle modul & sub-fitur per cabang: **Master Lokasi → Pengaturan modul** (lihat `apps/tenants/module_registry.py`).
 
 ---
 
@@ -226,7 +227,7 @@ Saat ini **read-only** di halaman MES Packing; perubahan status via seed atau Dj
 OPEN → PARTIAL → COMPLETE
 ```
 
-Tracking dokumen inbound. Receive scan **belum** mengupdate `received_bal` atau status draft.
+Tracking dokumen inbound. Receive scan **mengupdate** `received_bal` dan status draft (`OPEN` / `PARTIAL` / `COMPLETE`) via `inbound_service.receive_bal_unit`.
 
 ### 5.4 PutawayTask
 
@@ -242,7 +243,7 @@ Konfirmasi putaway di UI mengubah task terkait menjadi `DONE`.
 OPEN → PARTIAL → FULFILLED
 ```
 
-CRUD penuh tersedia di `/outbound/so/`. Transisi status otomatis saat ship **belum** diimplementasi.
+CRUD penuh tersedia di `/outbound/so/`. Transisi status SO otomatis saat **confirm ship** (`qty_shipped`, `FULFILLED` / `PARTIAL`).
 
 ### 5.6 DeliveryOrder
 
@@ -640,21 +641,15 @@ Membuat:
 
 ---
 
-## 11. Pengembangan Berikutnya (belum di UI)
+## 11. Pengembangan Berikutnya
 
-Lihat **[STATUS.md](./STATUS.md)** untuk matriks lengkap **sudah vs belum**.
+Lihat **[STATUS.md](./STATUS.md)** untuk matriks **sudah vs belum** yang terkini.
 
-Ringkas:
+Inti MES → WMS → Outbound → Supply → POD/retur sudah di UI. Sisa utama: offline PDA, laporan compliance mendalam, modul P2 (planning, analytics, SSO, dll.) — lihat `PRD_DJANGO.md`.
 
-1. **Inbound RM / PO / material issue** — hulu bahan baku
-2. **Enforce kebijakan tenant** (FIFO, putaway wajib, toleransi varian)
-3. **Agregasi multi-bungkus per slop/bal** di form packing
-4. **POD & retur** setelah confirm ship
-5. **Finance** (HPP, revenue)
+**Scan lapangan:** kamera, PDA, scanner gun — ✅. **API mobile:** receive, putaway, pick, load, confirm ship — ✅ (JWT).
 
-**Scan lapangan:** kamera native, PDA, dan scanner gun — ✅ lihat STATUS.md.
-
-Lihat [FIELD.md](./FIELD.md) untuk peta CRUD lengkap yang sudah tersedia di UI operasional.
+Lihat [FIELD.md](./FIELD.md) untuk peta CRUD lengkap.
 
 ---
 

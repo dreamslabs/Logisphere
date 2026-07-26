@@ -165,4 +165,69 @@ def lookup(request, kind: str):
         ]
         return _results(items)
 
+    if kind == "supplier":
+        qs = tenant.suppliers.all()
+        if q:
+            qs = qs.filter(Q(code__icontains=q) | Q(name__icontains=q))
+        items = [
+            {"id": s.pk, "label": f"{s.code} · {s.name}", "value": s.code}
+            for s in qs.order_by("name")[:limit]
+        ]
+        return _results(items)
+
+    if kind == "raw_material":
+        try:
+            from apps.procurement.models import RawMaterial
+        except ImportError:
+            return _results([])
+        qs = RawMaterial.objects.filter(tenant=tenant, is_active=True)
+        if q:
+            qs = qs.filter(Q(code__icontains=q) | Q(name__icontains=q))
+        items = [
+            {"id": m.pk, "label": f"{m.code} · {m.name}", "value": m.code}
+            for m in qs.order_by("code")[:limit]
+        ]
+        return _results(items)
+
+    if kind == "purchase_order":
+        try:
+            from apps.procurement.models import PurchaseOrder
+        except ImportError:
+            return _results([])
+        qs = PurchaseOrder.objects.filter(tenant=tenant).select_related("supplier")
+        if q:
+            qs = qs.filter(
+                Q(po_no__icontains=q) | Q(asn_no__icontains=q) | Q(supplier__name__icontains=q)
+            )
+        items = [
+            {
+                "id": po.pk,
+                "label": f"{po.po_no} · {po.supplier.name} ({po.get_status_display()})",
+                "value": po.po_no,
+            }
+            for po in qs.order_by("-created_at")[:limit]
+        ]
+        return _results(items)
+
+    if kind == "rm_lot_available":
+        try:
+            from apps.inbound_rm.models import RawMaterialLot
+        except ImportError:
+            return _results([])
+        qs = RawMaterialLot.objects.filter(
+            tenant=tenant,
+            status=RawMaterialLot.Status.AVAILABLE,
+        ).select_related("material")
+        if q:
+            qs = qs.filter(Q(lot_no__icontains=q) | Q(material__code__icontains=q))
+        items = [
+            {
+                "id": lot.pk,
+                "label": f"{lot.lot_no} · {lot.material.code} ({lot.qty_available} {lot.material.unit})",
+                "value": lot.lot_no,
+            }
+            for lot in qs.order_by("created_at")[:limit]
+        ]
+        return _results(items)
+
     return _results([])

@@ -4,6 +4,7 @@ from django import forms
 from django.forms import inlineformset_factory
 
 from apps.inbound_rm.models import RawMaterialLot
+from apps.operations.form_widgets import AutocompleteSelect, input_attrs
 from apps.operations.models import ProductionBatch
 
 from .models import MaterialIssue, MaterialIssueLine
@@ -14,8 +15,8 @@ class MaterialIssueForm(forms.ModelForm):
         model = MaterialIssue
         fields = ["issue_no", "batch", "notes"]
         widgets = {
-            "issue_no": forms.TextInput(attrs={"class": "input"}),
-            "batch": forms.Select(attrs={"class": "input"}),
+            "issue_no": forms.TextInput(attrs=input_attrs()),
+            "batch": AutocompleteSelect(ac_type="batch"),
             "notes": forms.Textarea(attrs={"class": "input", "rows": 2}),
         }
 
@@ -30,8 +31,8 @@ class MaterialIssueLineForm(forms.ModelForm):
         model = MaterialIssueLine
         fields = ["lot", "qty_issued"]
         widgets = {
-            "lot": forms.Select(attrs={"class": "input"}),
-            "qty_issued": forms.NumberInput(attrs={"class": "input", "step": "0.001"}),
+            "lot": AutocompleteSelect(ac_type="rm_lot_available"),
+            "qty_issued": forms.NumberInput(attrs=input_attrs({"step": "0.001"})),
         }
 
     def __init__(self, *args, tenant=None, **kwargs):

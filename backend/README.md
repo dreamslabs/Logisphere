@@ -87,6 +87,11 @@ Halaman inbound, putaway, inquiry, pick, dan load mendukung:
 
 Detail: [STATUS.md](./STATUS.md) § Scan lapangan.
 
+## Supply chain & API mobile
+
+- Supply: `/supply/po/`, `/supply/inbound-rm/`, `/supply/issue/` — autocomplete form, seed demo termasuk PO/GRN/issue
+- API JWT: `POST /api/scan/receive|putaway|pick|load|ship/` — lihat [STATUS.md](./STATUS.md)
+
 ## CRUD (status per modul)
 
 | Modul | Create | Read | Update | Delete |

@@ -12,7 +12,7 @@ from apps.tenants.middleware import get_request_tenant
 from apps.tenants.module_registry import feature_required
 
 from .decorators import ADMIN_ROLES, OUTBOUND_ROLES, WMS_ROLES, role_required
-from .delivery_orders import count_available_bals
+from .delivery_orders import count_available_bals, scan_pick_line
 from .feature_forms import (
     ProofOfDeliveryForm,
     QuarantineForm,
@@ -20,6 +20,7 @@ from .feature_forms import (
     ReturnOrderForm,
     ReturnScanForm,
     StockOpnameForm,
+    WavePickScanForm,
 )
 from .listing import apply_search, paginate, query_string
 from .models import (
@@ -35,6 +36,7 @@ from .models import (
     StockAdjustment,
 )
 from .numbering import next_document_no
+from .opname_service import apply_stock_opname
 
 
 def _ctx(request, **extra):
@@ -174,6 +176,24 @@ def outbound_return(request):
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_wave(request):
     tenant = get_request_tenant(request)
+    scan_form = WavePickScanForm()
+
+    if request.method == "POST":
+        scan_form = WavePickScanForm(request.POST)
+        if scan_form.is_valid():
+            do = get_object_or_404(
+                DeliveryOrder,
+                pk=scan_form.cleaned_data["do_id"],
+                tenant=tenant,
+            )
+            qr = scan_form.cleaned_data["qr_code"].strip()
+            ok, err = scan_pick_line(do, tenant, qr)
+            if ok:
+                messages.success(request, f"{qr} di-pick untuk DO {do.do_no}.")
+            else:
+                messages.error(request, err)
+            return redirect("outbound_wave")
+
     dos = (
         DeliveryOrder.objects.filter(
             tenant=tenant,
@@ -196,7 +216,13 @@ def outbound_wave(request):
     return render(
         request,
         "outbound/wave.html",
-        _ctx(request, dos=dos, lines=lines, total_lines=lines.count()),
+        _ctx(
+            request,
+            dos=dos,
+            lines=lines,
+            scan_form=scan_form,
+            total_lines=lines.count(),
+        ),
     )
 
 
@@ -214,17 +240,18 @@ def wms_stock_opname(request):
             if not unit:
                 messages.error(request, "QR tidak ditemukan.")
             else:
-                adj = StockAdjustment.objects.create(
-                    tenant=tenant,
-                    adj_no=next_document_no(tenant, StockAdjustment, "adj_no", "ADJ"),
-                    unit=unit,
-                    sku=unit.sku,
-                    qty_delta=0,
-                    reason=form.cleaned_data["reason"],
-                    notes=form.cleaned_data.get("notes", ""),
-                    created_by=request.user,
+                ok, result = apply_stock_opname(
+                    tenant,
+                    unit,
+                    form.cleaned_data["adjustment_type"],
+                    form.cleaned_data["reason"],
+                    form.cleaned_data.get("notes", ""),
+                    request.user,
                 )
-                messages.success(request, f"Opname {adj.adj_no} untuk {qr} dicatat.")
+                if ok:
+                    messages.success(request, f"Opname {result.adj_no} untuk {qr} dicatat.")
+                else:
+                    messages.error(request, result)
             return redirect("wms_stock_opname")
         messages.error(request, "Gagal mencatat opname.")
 

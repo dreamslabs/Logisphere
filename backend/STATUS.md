@@ -1,6 +1,6 @@
 # Status Implementasi — Logisphere
 
-Catatan **sudah vs belum** untuk flow bisnis MES + WMS. Acuan teknis: [FLOW.md](./FLOW.md).
+Catatan **sudah vs belum** untuk flow bisnis MES + WMS. Acuan: [FLOW.md](./FLOW.md), [OWNER.md](./OWNER.md).
 
 **Terakhir diperbarui:** Juli 2026
 
@@ -8,71 +8,83 @@ Catatan **sudah vs belum** untuk flow bisnis MES + WMS. Acuan teknis: [FLOW.md](
 
 ## Ringkasan cepat
 
-| Lapisan | Status | Keterangan |
-|---------|--------|------------|
-| Platform & owner | ✅ Inti | Cabang, pekerja, billing, delegasi, **arsip cabang** (toggle) |
-| Master data cabang | ✅ | SKU (+ HPP), customer, gudang, lokasi, supplier |
-| Toggle modul & sub-fitur | ✅ | Master Lokasi → semua grup modul + kebijakan |
-| MES (FG) | ✅ Inti | QC, packing realistis (toggle), issue RM di QC (toggle), karantina |
-| WMS FG | ✅ Inti | Inbound, putaway, inquiry, opname, inventori RM, FIFO/putaway enforce (toggle) |
-| Outbound FG | ✅ Inti | SO/DO, pick, load, ship, **POD, retur, wave** (toggle per cabang) |
-| Hulu (RM / supply) | ✅ Modular | 4 Django apps, toggle per cabang |
-| Keuangan | ✅ Minimal | Ringkasan HPP/revenue (toggle) |
-| API mobile | ✅ Dasar | JWT + scan receive/pick/load |
-| Scan lapangan | ✅ | Kamera, PDA, scanner gun |
+| Lapisan | Status |
+|---------|--------|
+| Platform & owner | ✅ Cabang, pekerja, billing, delegasi, arsip cabang |
+| Toggle modul per cabang | ✅ Grup + sub-fitur + kebijakan gudang |
+| MES FG | ✅ QC (+ issue RM), packing realistis, karantina |
+| WMS FG | ✅ Inbound, putaway, inquiry, opname (koreksi status), inventori RM |
+| Outbound | ✅ SO/DO, pick, load, ship, POD, retur, wave (scan) |
+| Supply chain | ✅ PO, GRN, issue — autocomplete form + seed demo |
+| Kebijakan | ✅ FIFO/FEFO, putaway enforce, variance RM + notifikasi |
+| Keuangan | ✅ Ringkasan HPP/revenue (minimal) |
+| API mobile | ✅ Receive, putaway, pick, load, confirm ship (JWT) |
+| Scan lapangan | ✅ Kamera, PDA, scanner gun |
 
 ---
 
-## Toggle modul oleh owner
+## Toggle modul (owner / admin cabang)
 
-Di **Master Lokasi** (`/master/lokasi/`) owner/admin cabang dapat:
+**Master Lokasi** (`/master/lokasi/`):
 
-1. **Matikan grup modul** (MES, WMS, Outbound, Supply, Keuangan, Kebijakan, Owner tools).
-2. **Matikan sub-fitur** satu per satu (POD, retur, wave, opname, FIFO enforce, packing realistis, dll.).
-3. **Kebijakan tenant**: FIFO, putaway wajib, rasio bungkus/slop/bal, toleransi variance.
+- Pengaturan modul — matikan grup atau sub-fitur (POD, retur, wave, opname, supply, dll.)
+- Kebijakan gudang — FIFO, putaway, rasio packing, toleransi variance
+- Enforcement toggle — `fifo_enforcement`, `fefo_enforcement`, `putaway_enforcement`, `mes_packing_realistic`
 
-Default: **semua aktif** — cocok untuk pabrik dengan flow lengkap. Cabang dengan flow terbatas bisa mematikan yang tidak dipakai.
-
-Toggle global server (`.env`): `LS_MODULE_PROCUREMENT`, `LS_MODULE_INBOUND_RM`, `LS_MODULE_LABEL_INBOUND`, `LS_MODULE_MATERIAL_ISSUE`.
+Toggle global server: `LS_MODULE_*` di `.env` (lihat `.env.example`).
 
 ---
 
-## ✅ Fitur baru (Juli 2026)
+## Supply chain
 
-| Fitur | URL | Toggle key |
-|-------|-----|------------|
-| Agregasi packing realistis | `/mes/packing/` | `mes_packing_realistic` + rasio di kebijakan |
-| Issue RM di batch QC | `/mes/qc/` | `mes_rm_consumption` |
-| Karantina FG | `/wms/quarantine/` | `mes_quarantine` |
-| Enforce FIFO alokasi | otomatis di DO | `fifo_enforcement` + `fifo_policy` |
-| Enforce putaway sebelum outbound | otomatis di DO | `putaway_enforcement` + `putaway_required` |
-| Stock opname | `/wms/opname/` | `wms_stock_opname` |
-| Inventori RM | `/wms/rm-inventory/` | `wms_rm_inventory_view` |
-| POD | `/outbound/pod/` | `outbound_pod` |
-| Retur / RMA | `/outbound/return/` | `outbound_return` |
-| Wave picking | `/outbound/wave/` | `outbound_wave` |
-| Ringkasan keuangan | `/finance/summary/` | `finance_summary` |
-| Notifikasi ops | `/ops/notifications/` | `ops_notifications` |
-| Arsip cabang | `/cabang/<id>/` | `owner_branch_archive` |
-| API scan receive | `POST /api/scan/receive/` | `inbound_fg` |
-| API scan pick/load | `POST /api/scan/pick/`, `/load/` | `outbound_pick`, `outbound_load` |
+| Fitur | URL | Catatan |
+|-------|-----|---------|
+| Master bahan | `/supply/material/` | Autocomplete di form PO |
+| PO / ASN | `/supply/po/` | Autocomplete supplier + bahan |
+| Inbound RM | `/supply/inbound-rm/` | GRN, variance → karantina + notifikasi |
+| Karantina RM | `/supply/inbound-rm/karantina/` | Release approval |
+| Material issue | `/supply/issue/` | Autocomplete batch + lot RM |
+| Seed demo | `seed_demo --force` | 5 bahan, 5 PO, GRN, 1 issue per cabang |
 
 ---
 
-## ❌ Belum / sengaja di luar scope
+## API operasional (mobile / PDA)
+
+| Endpoint | Body | Fitur toggle |
+|----------|------|--------------|
+| `POST /api/scan/receive/` | `qr_code` | `inbound_fg` |
+| `POST /api/scan/putaway/` | `qr_code`, `location_code` | `wms_putaway` |
+| `POST /api/scan/pick/` | `qr_code`, `do_id` | `outbound_pick` |
+| `POST /api/scan/load/` | `qr_code`, `do_id` | `outbound_load` |
+| `POST /api/scan/ship/` | `do_id` | `outbound_ship` |
+
+Autentikasi: JWT (`/api/auth/token/`).
+
+---
+
+## Notifikasi operasional
+
+- Variance inbound RM → auto-create + bell topbar (⚠)
+- Stok FG rendah saat alokasi DO gagal
+- Daftar: `/ops/notifications/`
+
+---
+
+## ❌ Belum / di luar scope
 
 | Item | Catatan |
 |------|---------|
 | Offline sync PDA | Belum |
-| Pembayaran tagihan di sistem | Manual (luar sistem) |
-| Laporan compliance mendalam | Agregasi dasar di portal audit |
-| PostgreSQL | Siap via `DJANGO_DB_ENGINE=postgresql` + env DB |
+| Pembayaran tagihan di app | Manual |
+| Laporan compliance mendalam | Portal audit = agregasi dasar |
+| Keuangan lanjutan | Export, gross profit, overhead |
+| Modul P2 PRD | Planning, analytics, SSO, CMMS, CAPA, devices |
+| Automated tests | Belum ada suite |
+| PostgreSQL produksi | Env siap; butuh `psycopg` + deploy |
 
 ---
 
-## PostgreSQL produksi
-
-Set di `.env`:
+## PostgreSQL
 
 ```env
 DJANGO_DB_ENGINE=postgresql
@@ -83,8 +95,6 @@ DJANGO_DB_HOST=localhost
 DJANGO_DB_PORT=5432
 ```
 
-Butuh paket `psycopg` di environment produksi.
-
 ---
 
-*Detail CRUD per role: [FIELD.md](./FIELD.md). Alur bisnis: [FLOW.md](./FLOW.md).*
+*CRUD per role: [FIELD.md](./FIELD.md). Panduan owner: [OWNER.md](./OWNER.md).*
