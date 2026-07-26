@@ -2,10 +2,63 @@
 {% load pagination_tags %}
 {% block title %}MES Packing — Logisphere{% endblock %}
 {% block page_title %}MES · Packing & Agregasi QR{% endblock %}
-{% block page_sub %}Daftar bungkus & pita cukai dengan filter terpisah{% endblock %}
+{% block page_sub %}Generate QR · pasang pita cukai · kelola stok label{% endblock %}
 
 {% block content %}
 <div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Generate QR dari batch</h2></div>
+    <div class="card-bd">
+      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Membuat hierarki <strong>bungkus → slop → bal</strong>. Bal berstatus <strong>PENDING_RECEIPT</strong> siap inbound.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="generate" />
+        {% for field in generate_form %}
+        <div class="field">
+          {% if field.name == 'apply_labels' %}
+          <label class="toggle-row">{{ field }}<span><strong>{{ field.label }}</strong></span></label>
+          {% else %}
+          <label>{{ field.label }}</label>{{ field }}
+          {% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions flex"><button class="btn btn-lime" type="submit">Generate QR</button></div>
+      </form>
+      <hr class="divider" />
+      <h3>Pasang pita ke bungkus</h3>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="apply_label" />
+        {% for field in apply_form %}
+        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        <div class="form-actions flex"><button class="btn btn-sm" type="submit">Pasang pita</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>{% if label_edit_form %}Edit{% else %}Tambah{% endif %} pita cukai</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{% if label_edit_form %}update_label{% else %}create_label{% endif %}" />
+        {% if label_edit_form %}<input type="hidden" name="pk" value="{{ label_edit_form.instance.pk }}" />{% endif %}
+        {% with f=label_edit_form|default:label_form %}
+        {% for field in f %}
+        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        {% endwith %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan pita</button>
+          {% if label_edit_form %}<a class="btn btn-ghost" href="{% url 'mes_packing' %}">Batal</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-2 mt-1">
   <section class="card">
     <div class="card-hd"><h2>Bungkus + Pita Cukai</h2></div>
     <div class="card-bd">
@@ -14,7 +67,7 @@
         <div class="field" style="margin:0"><label>SKU</label>
           <select name="sku"><option value="">Semua</option>{% for s in skus %}<option value="{{ s.id }}" {% if filters.sku == s.id|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>{% endfor %}</select>
         </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter bungkus</button></div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button></div>
       </form>
       <div class="list-scan mt-1">
         {% for u in bungkus %}
@@ -31,19 +84,34 @@
       <form class="filter-bar" method="get">
         {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}" />{% endif %}
         {% if filters.sku %}<input type="hidden" name="sku" value="{{ filters.sku }}" />{% endif %}
-        <div class="field" style="margin:0"><label>Status pita</label>
+        <div class="field" style="margin:0"><label>Status</label>
           <select name="label_status"><option value="">Semua</option>
             <option value="AVAILABLE" {% if filters.label_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
             <option value="APPLIED" {% if filters.label_status == 'APPLIED' %}selected{% endif %}>Applied</option>
             <option value="ISSUED" {% if filters.label_status == 'ISSUED' %}selected{% endif %}>Issued</option>
+            <option value="RECEIVED" {% if filters.label_status == 'RECEIVED' %}selected{% endif %}>Received</option>
           </select>
         </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter pita</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}">Reset</a></div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}">Reset</a></div>
       </form>
-      <div class="list-scan genealogy-list mt-1">
-        {% for l in labels %}
-        <div class="item"><code>{{ l.seri_label }}</code><span class="badge">{{ l.get_status_display }}</span></div>
-        {% endfor %}
+      <div class="table-wrap mt-1">
+        <table class="stack-table">
+          <thead><tr><th>Seri</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% for l in labels %}
+            <tr>
+              <td data-label="Seri" class="mono">{{ l.seri_label }}</td>
+              <td data-label="Status"><span class="badge">{{ l.get_status_display }}</span></td>
+              <td data-label="Aksi" class="row-actions">
+                <a class="btn btn-ghost btn-sm" href="?edit_label={{ l.pk }}&{{ query_string }}">Edit</a>
+                {% if not l.applied_units.exists %}
+                <form method="post" class="inline-form" onsubmit="return confirm('Hapus pita?')">{% csrf_token %}<input type="hidden" name="action" value="delete_label" /><input type="hidden" name="pk" value="{{ l.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
       {% paginate_bar labels_page page_param='label_page' %}
     </div>

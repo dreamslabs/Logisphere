@@ -3,11 +3,12 @@ from django.urls import reverse
 from apps.accounts.models import User
 
 
-def _link(label, icon, url_name, active_names=None):
+def _link(label, icon, url_name, active_names=None, icon_class=""):
     return {
         "type": "link",
         "label": label,
         "icon": icon,
+        "icon_class": icon_class,
         "url": reverse(url_name),
         "url_names": active_names or [url_name],
     }
@@ -35,12 +36,13 @@ def get_mobile_nav_items(user, tenant=None):
                 "platform_tenant_create",
                 "platform_tenant_detail",
             ]),
-            _link("Billing", "₨", "platform_billing"),
+            _link("Billing", "Rp", "platform_billing", icon_class="nav-icon-rp"),
         ])
     elif role == User.Role.TENANT_OWNER:
         items.extend([
             _link("Cabang", "🏢", "owner_branches", ["owner_branches", "owner_branch_create", "owner_branch_detail"]),
-            _link("Tagihan", "₨", "owner_billing"),
+            _link("Delegasi", "⇢", "owner_delegation"),
+            _link("Tagihan", "Rp", "owner_billing", icon_class="nav-icon-rp"),
         ])
     elif role == User.Role.QC_OFFICER:
         items.append(_link("QC", "✓", "mes_qc"))

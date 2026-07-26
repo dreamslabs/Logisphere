@@ -2,6 +2,10 @@
 
 Dokumen ini menjelaskan **alur operasional** aplikasi Django Logisphere berdasarkan implementasi aktual di `backend/`. Untuk kebutuhan bisnis lengkap, lihat juga [PRD2.md](../PRD2.md) dan [PRD_DJANGO.md](../PRD_DJANGO.md).
 
+**Panduan khusus owner pabrik:** [OWNER.md](./OWNER.md) — onboarding, cabang, pekerja, tagihan, dan dashboard owner.
+
+**Peta CRUD operasional (lapangan):** [FIELD.md](./FIELD.md) — entitas yang bisa dibuat dari UI per role.
+
 ---
 
 ## 1. Gambaran Umum
@@ -47,15 +51,17 @@ flowchart TB
 
 | Komponen | Lokasi | Fungsi |
 |----------|--------|--------|
-| `Tenant` | `apps/tenants/models.py` | Profil pabrik: nama, slug, kebijakan FIFO/putaway |
-| `TenantMiddleware` | `apps/tenants/middleware.py` | Set `request.tenant` dari user yang login |
-| `get_request_tenant()` | `apps/tenants/utils.py` | Ambil tenant aktif; superuser tanpa tenant → tenant pertama di DB |
+| `Tenant` | `apps/tenants/models.py` | Profil cabang: nama, kode cabang, kebijakan FIFO/putaway |
+| `TenantMembership` | `apps/tenants/models.py` | Relasi user ↔ cabang (`is_owner`, `is_primary`) |
+| `TenantMiddleware` | `apps/tenants/middleware.py` | Set `request.tenant` dari user + session cabang aktif |
+| `resolve_active_tenant()` | `apps/tenants/utils.py` | Cabang aktif dari session switcher atau membership primary |
+| `get_request_tenant()` | `apps/tenants/middleware.py` | Tenant untuk filter query operasional |
 | Filter query | Semua view operasional | `Model.objects.filter(tenant=tenant)` |
 
 **Catatan implementasi saat ini:**
-- Tenant ditentukan oleh **akun user**, bukan subdomain atau header.
+- Cabang aktif untuk modul MES/WMS/Outbound ditentukan oleh **session switcher** topbar + `TenantMembership`.
+- Owner dapat punya banyak cabang; pekerja di-assign per cabang via membership.
 - Kebijakan tenant (`fifo_policy`, `putaway_required`, `variance_tolerance_pct`) disimpan tetapi **belum di-enforce** di logika view.
-- Tidak ada tenant switcher di UI.
 
 ---
 
@@ -65,9 +71,9 @@ flowchart TB
 
 | Role | Username demo | Halaman utama |
 |------|---------------|---------------|
-| `platform_admin` | `superadmin` | `/admin/` (Django Admin) |
-| `tenant_owner` | `owner` | `/` (Dashboard) |
-| `tenant_admin` | `admin` | `/master/lokasi/` |
+| `platform_admin` | `superadmin` | `/` (Dashboard Platform) |
+| `tenant_owner` | `owner1` … `owner5` | `/` (Dashboard Owner) · `/cabang/` |
+| `tenant_admin` | `admin` | `/master/lokasi/` (cabang `o1-cab01`) |
 | `qc_officer` | `qc` | `/mes/qc/` |
 | `packing_operator` | `packing` | `/mes/packing/` |
 | `warehouse` | `warehouse` | `/wms/inbound/` |
@@ -75,6 +81,8 @@ flowchart TB
 | `auditor` | `auditor` | `/portal/audit/` |
 
 Password semua akun demo: **`Logisphere123!`**
+
+Seed: **5 owner × 10 cabang** (50 tenant), **20 record** per entitas per cabang. Kode cabang contoh: `o1-cab01`, `o5-cab10`.
 
 ### 3.2 Grup Akses Modul
 
@@ -93,16 +101,23 @@ ADMIN_ROLES    = tenant_owner, tenant_admin, platform_admin
 | Menu | URL | Role yang melihat menu |
 |------|-----|------------------------|
 | Dashboard | `/` | Semua role operasional + auditor |
+| Platform · Kelola Pabrik | `/platform/pabrik/` | `platform_admin` |
+| Platform · Billing | `/platform/billing/` | `platform_admin` |
+| Cabang Pabrik | `/cabang/` | `tenant_owner` |
+| Tim Pekerja | `/cabang/pekerja/` | `tenant_owner` |
+| Tagihan | `/cabang/tagihan/` | `tenant_owner` |
 | MES · Pelinting + QC | `/mes/qc/` | MES + Admin |
 | MES · Packing + QR | `/mes/packing/` | MES + Admin |
-| WMS · Inbound FG | `/wms/inbound/` | WMS + Admin |
+| WMS · Inbound FG | `/wms/inbound/` | WMS + Admin (jika modul aktif) |
 | WMS · Putaway | `/wms/putaway/` | WMS + Admin |
 | WMS · Inquiry QR | `/wms/inquiry/` | WMS + MES + Outbound + Auditor + Admin |
 | Outbound · SO / DO | `/outbound/so/` | Outbound + Admin |
 | Outbound · Picking | `/outbound/pick/` | Outbound + WMS + Admin |
 | Outbound · Load Scan | `/outbound/load/` | Outbound + Admin |
 | Outbound · Confirm Ship | `/outbound/ship/` | Outbound + Admin |
-| Admin · Master Lokasi | `/master/lokasi/` | Admin saja |
+| Admin · Master SKU | `/master/sku/` | Admin |
+| Admin · Master Lokasi | `/master/lokasi/` | Admin |
+| Bantuan & FAQ | `/help/` | Semua (termasuk `#owner` untuk owner) |
 | Portal Audit | `/portal/audit/` | Auditor + superuser (nav) |
 | Django Admin | `/admin/` | `is_staff=True` |
 
@@ -414,8 +429,10 @@ flowchart TD
 | Operasi | Status |
 |---------|--------|
 | CRUD Sales Order | ✅ |
-| List Delivery Order | ✅ read-only |
-| CRUD Delivery Order | ❌ belum (gunakan Django Admin) |
+| CRUD Delivery Order + alokasi | ✅ |
+| Pick scan | ✅ |
+| Load scan | ✅ |
+| Confirm ship + update SO | ✅ |
 
 **Filter SO:** `q`, `status` &nbsp;|&nbsp; **Filter DO:** `do_q`, `do_status`
 
@@ -426,8 +443,8 @@ flowchart TD
 | | |
 |---|---|
 | **Role** | `logistics`, `warehouse`, Admin |
-| **Fungsi** | Tampilkan DO berstatus `PICKING` beserta line-nya |
-| **Aksi** | Read-only — scan pick **belum** mengubah `pick_status` atau status unit |
+| **Fungsi** | Tampilkan DO `PICKING` + scan pick mengubah status unit |
+| **Aksi** | Scan QR bal → `PICKED`; semua selesai → DO `LOADING` |
 
 ---
 
@@ -436,8 +453,8 @@ flowchart TD
 | | |
 |---|---|
 | **Role** | `logistics`, Admin |
-| **Fungsi** | Tampilkan DO berstatus `LOADING` beserta line-nya |
-| **Aksi** | Read-only — scan load **belum** diimplementasi |
+| **Fungsi** | Tampilkan DO `LOADING` + scan load |
+| **Aksi** | Scan QR bal → `LOADED` |
 
 ---
 
@@ -468,7 +485,7 @@ sequenceDiagram
 | Operasi | Status |
 |---------|--------|
 | Confirm ship DO LOADING | ✅ |
-| Update qty_shipped di SO | ❌ belum |
+| Update qty_shipped di SO | ✅ |
 
 ---
 
@@ -503,7 +520,7 @@ sequenceDiagram
 | **Role** | `is_staff=True` (superadmin, owner, admin di seed) |
 | **Fungsi** | CRUD penuh semua entitas: Tenant, User, SKU, Warehouse, Supplier, Customer, Label, Batch, PackagingUnit, InboundFGDraft, PutawayTask, SalesOrder, DeliveryOrder, DeliveryOrderLine |
 
-Digunakan untuk operasi yang belum ada form di UI operasional (buat DO, generate QR, transisi status manual).
+Digunakan untuk operasi yang belum ada form di UI operasional (generate QR, koreksi manual edge case).
 
 ---
 
@@ -544,28 +561,37 @@ cd backend
 python manage.py seed_demo --force
 ```
 
-Membuat tenant **PT Mitra Kretek Sejahtera** dengan **10 record** per entitas.
+Membuat:
+
+- **5 owner** (`owner1` … `owner5`), masing-masing **10 cabang** (50 tenant total)
+- **20 record** per entitas utama per cabang (SKU, batch, customer, SO/DO, dll.)
+- Pekerja demo di cabang `o1-cab01`: `admin`, `qc`, `packing`, `warehouse`, `logistics`, `auditor`
+- Ledger tagihan platform per cabang × periode (billing)
 
 ### 8.2 Contoh QR di seed
 
-| Level | Pola QR | Contoh |
-|-------|---------|--------|
-| Bungkus | `QR-B-*` | `QR-B-0001` |
-| Slop | `QR-S-*` | `QR-S-0001` |
-| Bal | `QR-BAL-*` | `QR-BAL-0001` |
+| Level | Pola QR | Contoh (cabang `o1-cab01`) |
+|-------|---------|----------------------------|
+| Bungkus | `{kode}-B-*` | `o1cab01-B-00001` |
+| Slop | `{kode}-S-*` | `o1cab01-S-00001` |
+| Bal | `{kode}-BAL-*` | `o1cab01-BAL-00001` |
 
 ### 8.3 Skenario uji manual
 
 | Langkah | User | URL | Aksi |
 |---------|------|-----|------|
+| 0 | `owner1` | `/cabang/` | Kelola cabang · switcher topbar |
+| 0b | `owner1` | `/cabang/pekerja/` | Buat / assign pekerja |
+| 0c | `owner1` | `/cabang/tagihan/` | Pantau tagihan platform |
 | 1 | `qc` | `/mes/qc/` | Buat atau edit batch produksi |
 | 2 | `packing` | `/mes/packing/` | Lihat bungkus & pita cukai |
-| 3 | `warehouse` | `/wms/inbound/` | Scan `QR-BAL-*` yang status `PENDING_RECEIPT` |
-| 4 | `warehouse` | `/wms/putaway/` | Scan QR + lokasi mis. `FG-A-01` |
+| 3 | `warehouse` | `/wms/inbound/` | Scan bal `PENDING_RECEIPT` |
+| 4 | `warehouse` | `/wms/putaway/` | Scan QR + kode lokasi |
 | 5 | `logistics` | `/outbound/so/` | Buat Sales Order baru |
-| 6 | `superadmin` | `/admin/` | Buat / ubah DO ke status `LOADING` (belum ada form UI) |
+| 6 | `logistics` | `/outbound/so/` | Buat DO dari SO · ubah status ke PICKING/LOADING |
 | 7 | `logistics` | `/outbound/ship/` | Confirm ship |
 | 8 | `auditor` | `/portal/audit/` | Verifikasi agregasi shipped |
+| 9 | `superadmin` | `/platform/billing/` | Tagihkan & tandai lunas |
 
 ---
 
@@ -574,19 +600,22 @@ Membuat tenant **PT Mitra Kretek Sejahtera** dengan **10 record** per entitas.
 | Kemampuan | Model DB | UI Operasional | Django Admin |
 |-----------|:--------:|:--------------:|:------------:|
 | QC batch CRUD | ✅ | ✅ | ✅ |
-| Packing / generate QR | ✅ | 👁 read-only | ✅ |
-| Pita cukai | ✅ | 👁 read-only | ✅ |
+| Pita cukai CRUD | ✅ | ✅ | ✅ |
+| Generate QR packing | ✅ | ✅ | ✅ |
 | Inbound receive | ✅ | ✅ | ✅ |
-| Inbound draft update | ✅ | ❌ | ✅ |
+| Inbound draft (auto) | ✅ | ✅ | ✅ |
 | Putaway confirm | ✅ | ✅ | ✅ |
 | Inquiry QR | ✅ | ✅ | — |
-| Sales Order CRUD | ✅ | ✅ | ✅ |
-| Delivery Order CRUD | ✅ | 👁 list only | ✅ |
-| Pick scan | ✅ | 👁 read-only | ✅ |
-| Load scan | ✅ | 👁 read-only | ✅ |
-| Confirm ship | ✅ | ✅ | ✅ |
+| Customer CRUD | ✅ | ✅ | ✅ |
+| Warehouse CRUD | ✅ | ✅ | ✅ |
 | Master lokasi CRUD | ✅ | ✅ | ✅ |
+| Master SKU CRUD | ✅ | ✅ | ✅ |
+| Sales Order CRUD | ✅ | ✅ | ✅ |
+| Delivery Order CRUD | ✅ | ✅ | ✅ |
+| Pick / load scan | ✅ | ✅ | ✅ |
+| Confirm ship + SO update | ✅ | ✅ | ✅ |
 | Portal audit | ✅ | ✅ | — |
+| Supplier CRUD | ✅ | ❌ | ✅ |
 
 ---
 
@@ -594,29 +623,31 @@ Membuat tenant **PT Mitra Kretek Sejahtera** dengan **10 record** per entitas.
 
 | Area | Path |
 |------|------|
-| URL routing | `apps/operations/urls.py`, `config/urls.py` |
-| Views & alur bisnis | `apps/operations/views.py` |
-| Models & status enum | `apps/operations/models.py` |
-| Forms | `apps/operations/forms.py` |
-| Role guard | `apps/operations/decorators.py` |
+| URL routing | `apps/operations/urls.py`, `config/urls.py`, `apps/tenants/urls.py`, `apps/tenants/owner_urls.py` |
+| Views operasional | `apps/operations/views.py` |
+| Dashboard owner | `apps/operations/owner_dashboard.py` |
+| Dashboard platform | `apps/tenants/platform_dashboard.py` |
+| Views tenant / owner | `apps/tenants/views.py` |
+| Views pekerja owner | `apps/accounts/worker_views.py` |
+| Billing | `apps/billing/views.py`, `apps/billing/services.py` |
+| Models & status enum | `apps/operations/models.py`, `apps/tenants/models.py`, `apps/billing/models.py` |
+| Role guard | `apps/operations/decorators.py`, `apps/tenants/decorators.py` |
 | Pagination & filter | `apps/operations/listing.py` |
-| Tenant middleware | `apps/tenants/middleware.py` |
+| Tenant utils | `apps/tenants/utils.py`, `apps/tenants/middleware.py` |
 | Seed demo | `apps/operations/management/commands/seed_demo.py` |
+| Panduan owner | `OWNER.md`, `templates/help/index.html` (#owner) |
 | Layout & navigasi | `templates/layouts/app.html` |
 
 ---
 
 ## 11. Pengembangan Berikutnya (belum di UI)
 
-Berdasarkan gap antara PRD2 dan implementasi saat ini:
+1. **Supplier CRUD** untuk inbound bahan baku
+2. **Enforce kebijakan tenant** (FIFO, putaway wajib, toleransi varian)
+3. **Scan kamera native** (PDA) — saat ini ketik/scan eksternal ke form
+4. **Agregasi multi-bungkus per slop/bal** di form packing (saat ini 1 bungkus → 1 slop → 1 bal per generate)
 
-1. **Form CRUD Delivery Order** di `/outbound/so/` atau halaman terpisah
-2. **Scan pick & load** yang mengubah `DeliveryOrderLine` dan status `PackagingUnit`
-3. **Auto-transisi DO**: DRAFT → ALLOCATED → PICKING → LOADING
-4. **Generate QR** dari batch QC (bungkus → slop → bal)
-5. **Update InboundFGDraft** saat receive scan
-6. **Enforce kebijakan tenant** (FIFO, putaway wajib, toleransi varian)
-7. **Update SalesOrder.qty_shipped** saat confirm ship
+Lihat [FIELD.md](./FIELD.md) untuk peta CRUD lengkap yang sudah tersedia di UI operasional.
 
 ---
 

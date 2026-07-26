@@ -1,0 +1,9 @@
+{% if active %}
+<div class="master-admin-links mb-1">
+  <a class="btn {% if active == 'sku' %}btn-sm{% else %}btn-ghost btn-sm{% endif %}" href="{% url 'admin_sku' %}">SKU</a>
+  <a class="btn {% if active == 'customer' %}btn-sm{% else %}btn-ghost btn-sm{% endif %}" href="{% url 'admin_customer' %}">Customer</a>
+  <a class="btn {% if active == 'gudang' %}btn-sm{% else %}btn-ghost btn-sm{% endif %}" href="{% url 'admin_warehouse' %}">Gudang</a>
+  <a class="btn {% if active == 'supplier' %}btn-sm{% else %}btn-ghost btn-sm{% endif %}" href="{% url 'admin_supplier' %}">Supplier</a>
+  <a class="btn {% if active == 'lokasi' %}btn-sm{% else %}btn-ghost btn-sm{% endif %}" href="{% url 'admin_lokasi' %}">Lokasi</a>
+</div>
+{% endif %}

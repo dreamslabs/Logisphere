@@ -1,0 +1,25 @@
+{% load role_tags %}
+<div class="profile-dropdown-head">
+  {% if user.profile_photo %}
+    <img src="{{ user.profile_photo.url }}" alt="" class="avatar avatar-md avatar-img" />
+  {% else %}
+    <span class="avatar avatar-md">{{ user.initials }}</span>
+  {% endif %}
+  <div>
+    <strong>{{ user.get_full_name|default:user.username }}</strong>
+    <small>{{ user.get_role_display }}</small>
+    <small class="muted">{{ user.email }}</small>
+  </div>
+</div>
+<div class="profile-dropdown-links">
+  <a href="{% url 'help_center' %}">Bantuan &amp; FAQ</a>
+  <a href="{% url 'profile_edit' %}">Edit Profil</a>
+  <a href="{% url 'profile_settings' %}">Pengaturan</a>
+  {% if user|show_django_admin %}
+  <a href="/admin/">Django Admin</a>
+  {% endif %}
+</div>
+<form method="post" action="{% url 'logout' %}" class="profile-dropdown-logout">
+  {% csrf_token %}
+  <button type="submit">Keluar</button>
+</form>

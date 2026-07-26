@@ -1,0 +1,122 @@
+{% load role_tags %}
+
+<a class="nav-link nav-link-standalone {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}" title="Dashboard">
+  <span class="nav-icon">⌂</span><span class="nav-text">Dashboard</span>
+</a>
+
+{% if user|is_platform_user %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">🏭</span>
+    <span class="nav-section-title">Platform</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'platform_tenant_list' or request.resolver_match.url_name == 'platform_tenant_create' or request.resolver_match.url_name == 'platform_tenant_detail' %}active{% endif %}" href="{% url 'platform_tenant_list' %}" title="Kelola Pabrik"><span class="nav-icon">🏭</span><span class="nav-text">Kelola Pabrik</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'platform_billing' %}active{% endif %}" href="{% url 'platform_billing' %}" title="Billing"><span class="nav-icon nav-icon-rp">Rp</span><span class="nav-text">Billing</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% if user|has_role:'qc_officer,packing_operator,tenant_owner,tenant_admin' %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">✓</span>
+    <span class="nav-section-title">MES</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    {% if user|has_role:'qc_officer,tenant_owner,tenant_admin' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'mes_qc' %}active{% endif %}" href="{% url 'mes_qc' %}" title="Pelinting + QC"><span class="nav-icon">✓</span><span class="nav-text">Pelinting + QC</span></a>
+    {% endif %}
+    {% if user|has_role:'packing_operator,tenant_owner,tenant_admin' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'mes_packing' %}active{% endif %}" href="{% url 'mes_packing' %}" title="Packing + QR"><span class="nav-icon">▦</span><span class="nav-text">Packing + QR</span></a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">⇢</span>
+    <span class="nav-section-title">WMS</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    {% if not current_tenant or current_tenant.module_inbound_enabled %}
+    {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_inbound' %}active{% endif %}" href="{% url 'wms_inbound' %}" title="Inbound FG"><span class="nav-icon">↓</span><span class="nav-text">Inbound FG</span></a>
+    {% endif %}
+    {% endif %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_putaway' %}active{% endif %}" href="{% url 'wms_putaway' %}" title="Putaway"><span class="nav-icon">⇢</span><span class="nav-text">Putaway</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_inquiry' %}active{% endif %}" href="{% url 'wms_inquiry' %}" title="Inquiry QR"><span class="nav-icon">⌕</span><span class="nav-text">Inquiry QR</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% if user|has_role:'logistics,tenant_owner,tenant_admin' %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">≡</span>
+    <span class="nav-section-title">Outbound</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_so' %}active{% endif %}" href="{% url 'outbound_so' %}" title="SO / DO"><span class="nav-icon">≡</span><span class="nav-text">SO / DO</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_pick' %}active{% endif %}" href="{% url 'outbound_pick' %}" title="Picking"><span class="nav-icon">☑</span><span class="nav-text">Picking</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_load' %}active{% endif %}" href="{% url 'outbound_load' %}" title="Load Scan"><span class="nav-icon">⛟</span><span class="nav-text">Load Scan</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_ship' %}active{% endif %}" href="{% url 'outbound_ship' %}" title="Confirm Ship"><span class="nav-icon">➜</span><span class="nav-text">Confirm Ship</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% if user|is_owner_user %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">🏢</span>
+    <span class="nav-section-title">Owner</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'owner_branches' or request.resolver_match.url_name == 'owner_branch_create' or request.resolver_match.url_name == 'owner_branch_detail' %}active{% endif %}" href="{% url 'owner_branches' %}" title="Cabang Pabrik"><span class="nav-icon">🏢</span><span class="nav-text">Cabang Pabrik</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'owner_workers' or request.resolver_match.url_name == 'owner_worker_detail' %}active{% endif %}" href="{% url 'owner_workers' %}" title="Tim Pekerja"><span class="nav-icon">👥</span><span class="nav-text">Tim Pekerja</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'owner_delegation' %}active{% endif %}" href="{% url 'owner_delegation' %}" title="Delegasi"><span class="nav-icon">⇢</span><span class="nav-text">Delegasi</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'owner_billing' %}active{% endif %}" href="{% url 'owner_billing' %}" title="Tagihan"><span class="nav-icon nav-icon-rp">Rp</span><span class="nav-text">Tagihan</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% if user|has_role:'tenant_owner,tenant_admin' %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">▤</span>
+    <span class="nav-section-title">Master Data</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_sku' %}active{% endif %}" href="{% url 'admin_sku' %}" title="Master SKU"><span class="nav-icon">▤</span><span class="nav-text">Master SKU</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_customer' %}active{% endif %}" href="{% url 'admin_customer' %}" title="Master Customer"><span class="nav-icon">◎</span><span class="nav-text">Customer</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_warehouse' %}active{% endif %}" href="{% url 'admin_warehouse' %}" title="Master Gudang"><span class="nav-icon">▣</span><span class="nav-text">Gudang</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_supplier' %}active{% endif %}" href="{% url 'admin_supplier' %}" title="Master Supplier"><span class="nav-icon">⊞</span><span class="nav-text">Supplier</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_lokasi' %}active{% endif %}" href="{% url 'admin_lokasi' %}" title="Master Lokasi"><span class="nav-icon">⚙</span><span class="nav-text">Master Lokasi</span></a>
+  </div>
+</div>
+{% endif %}
+
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">?</span>
+    <span class="nav-section-title">Lainnya</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'help_center' %}active{% endif %}" href="{% url 'help_center' %}" title="Bantuan &amp; FAQ"><span class="nav-icon">?</span><span class="nav-text">Bantuan &amp; FAQ</span></a>
+    {% if user|has_role:'auditor' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'portal_audit' %}active{% endif %}" href="{% url 'portal_audit' %}" title="Portal Audit"><span class="nav-icon">◉</span><span class="nav-text">Portal Audit</span></a>
+    {% endif %}
+    {% if user|show_django_admin %}
+    <a class="nav-link" href="/admin/" title="Django Admin"><span class="nav-icon">⚙</span><span class="nav-text">Django Admin</span></a>
+    {% endif %}
+  </div>
+</div>

@@ -103,10 +103,34 @@
       label: "Outbound · Confirm Ship",
     },
     {
-      keywords: ["cabang", "pabrik baru", "tambah pabrik", "branch", "multi pabrik", "owner cabang"],
-      answer: "Owner dapat menambah cabang pabrik di menu Cabang Pabrik (/cabang/). Panduan ada di Admin Lokasi FAQ.",
-      hash: "admin-lokasi",
-      label: "Admin · Master Lokasi",
+      keywords: ["owner", "pemilik pabrik", "tenant owner", "dashboard owner", "onboarding owner"],
+      answer: "Panduan lengkap owner: cabang, tim, tagihan, dan dashboard ada di bagian Owner Pabrik.",
+      hash: "owner",
+      label: "Owner Pabrik",
+    },
+    {
+      keywords: ["tagihan", "billing", "tunggakan", "ditagihkan", "lunas", "ledger", "bayar platform", "invoice"],
+      answer: "Cara tagihan platform dihitung, status Terbuka/Ditagihkan/Lunas, dan halaman /cabang/tagihan/ dijelaskan di FAQ Owner Pabrik.",
+      hash: "owner",
+      label: "Owner Pabrik · Tagihan",
+    },
+    {
+      keywords: ["pekerja", "tim", "worker", "buat akun", "assign cabang", "penempatan", "tim pekerja"],
+      answer: "Cara membuat pekerja, memilih role, dan assign cabang ada di FAQ Owner Pabrik (Tim Pekerja).",
+      hash: "owner",
+      label: "Owner Pabrik · Tim",
+    },
+    {
+      keywords: ["switcher", "cabang aktif", "pindah pabrik", "ganti cabang", "multi cabang"],
+      answer: "Gunakan dropdown switcher di topbar untuk mengubah cabang aktif. Detail ada di FAQ Umum & Login atau Owner Pabrik.",
+      hash: "owner",
+      label: "Owner Pabrik",
+    },
+    {
+      keywords: ["cabang", "pabrik baru", "tambah pabrik", "branch", "multi pabrik", "owner cabang", "kode cabang"],
+      answer: "Owner menambah cabang di menu Cabang Pabrik (/cabang/). Panduan lengkap di FAQ Owner Pabrik.",
+      hash: "owner",
+      label: "Owner Pabrik · Cabang",
     },
     {
       keywords: ["admin lokasi", "master lokasi", "zona", "quarantine", "gudang", "warehouse master"],
@@ -140,6 +164,14 @@
     "Cara buat Sales Order?",
     "Apa alur kerja lengkap?",
     "Status stok apa saja?",
+  ];
+
+  var OWNER_QUICK_QUESTIONS = [
+    "Cara tambah cabang?",
+    "Cara buat pekerja?",
+    "Tagihan platform bagaimana?",
+    "Apa tugas owner?",
+    "Cara ganti cabang aktif?",
   ];
 
   function getCsrfToken() {
@@ -251,7 +283,9 @@
 
   function renderChips() {
     chipsEl.innerHTML = "";
-    QUICK_QUESTIONS.forEach(function (q) {
+    var role = root.dataset.userRole || "";
+    var questions = role === "tenant_owner" ? OWNER_QUICK_QUESTIONS.concat(QUICK_QUESTIONS.slice(0, 2)) : QUICK_QUESTIONS;
+    questions.forEach(function (q) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "chatbot-chip";
@@ -321,8 +355,8 @@
   } catch (err) {}
 
   renderChips();
-  addMessage(
-    "Halo! Saya asisten bantuan Logisphere. Tanyakan cara kerja modul (inbound, putaway, QC, SO, ship, dll.) — saya akan arahkan ke panduan FAQ yang tepat.",
-    "bot"
-  );
+    addMessage(
+      "Halo! Saya asisten bantuan Logisphere. Tanyakan inbound, putaway, QC, tagihan owner, tim pekerja, SO, ship — saya arahkan ke FAQ yang tepat.",
+      "bot"
+    );
 })();

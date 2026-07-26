@@ -5,10 +5,7 @@
 {% block page_sub %}CRUD lokasi · filter tidak ikut paginasi{% endblock %}
 
 {% block content %}
-<div class="master-admin-links mb-1">
-  <a class="btn btn-ghost btn-sm" href="{% url 'admin_sku' %}">Master SKU</a>
-  <a class="btn btn-sm" href="{% url 'admin_lokasi' %}">Master Lokasi</a>
-</div>
+{% include "includes/master_nav.html" with active="lokasi" %}
 
 <div class="grid grid-2">
   <section class="card">

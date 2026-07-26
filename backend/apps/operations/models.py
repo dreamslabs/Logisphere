@@ -56,9 +56,26 @@ class Location(models.Model):
 
 
 class Supplier(models.Model):
+    class SourceType(models.TextChoices):
+        OWNER = "OWNER", "Owner / pemasok internal"
+        EXTERNAL = "EXTERNAL", "Supplier eksternal"
+
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="suppliers")
     code = models.CharField(max_length=32)
     name = models.CharField(max_length=120)
+    source_type = models.CharField(
+        max_length=16,
+        choices=SourceType.choices,
+        default=SourceType.EXTERNAL,
+    )
+    owner_user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="owned_supplier_records",
+        help_text="Owner yang memasok bahan baku jika source_type=OWNER.",
+    )
 
     class Meta:
         unique_together = ("tenant", "code")
