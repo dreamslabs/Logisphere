@@ -2,36 +2,46 @@
 {% load pagination_tags %}
 {% block title %}Inbound RM{% endblock %}
 {% block page_title %}Supply · Inbound RM{% endblock %}
-{% block page_sub %}GRN bahan baku · variance & karantina otomatis{% endblock %}
+{% block page_sub %}Terima bahan baku ke gudang RM — variance & karantina otomatis{% endblock %}
 {% block content %}
 <div class="form-actions flex mb-1">
   <a class="btn btn-ghost" href="{% url 'inbound_rm_quarantine' %}">Karantina RM</a>
-  <a class="btn btn-ghost" href="{% url 'procurement_po_list' %}">PO</a>
+  <a class="btn btn-ghost" href="{% url 'procurement_po_list' %}">Purchase Order</a>
 </div>
+
 <div class="grid grid-2">
   <section class="card">
-    <div class="card-hd"><h2>Receive ke gudang RM</h2></div>
+    <div class="card-hd"><h2>Terima ke gudang RM</h2></div>
     <div class="card-bd">
-      {% for po in po_qs %}
-      <details class="mb-1" open>
-        <summary class="mono"><strong>{{ po.po_no }}</strong> · {{ po.supplier.name }}</summary>
-        {% for line in po.lines.all %}
-        <form method="post" class="mt-1" data-qr-scan-form data-qr-scan-auto-submit>
-          {% csrf_token %}
-          <input type="hidden" name="action" value="receive" />
-          <input type="hidden" name="po_id" value="{{ po.pk }}" />
-          <input type="hidden" name="po_line_id" value="{{ line.pk }}" />
-          <p class="muted">{{ line.material.code }} — sisa {{ line.qty_ordered|floatformat:3 }} {{ line.material.unit }}</p>
-          <div class="field"><label>Lot</label><input class="input qr-scan-input" name="lot_no" data-qr-scan autocomplete="off" required /></div>
-          <div class="field"><label>Qty</label><input class="input" name="qty_received" type="number" step="0.001" required /></div>
-          <div class="field"><label>Lokasi</label><input class="input qr-scan-input" name="location_code" data-qr-scan data-qr-scan-location="true" autocomplete="off" /></div>
-          <button class="btn btn-lime btn-sm" type="submit">Receive baris ini</button>
-        </form>
+      {% if has_open_po_lines %}
+      <div class="wizard-steps">
+        <span class="wizard-step is-active">1 · Pilih baris PO</span>
+        <span class="wizard-step is-active">2 · Lot & qty</span>
+        <span class="wizard-step is-active">3 · Lokasi (opsional)</span>
+      </div>
+      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Pilih satu baris PO, scan lot, isi qty diterima. Variance di atas toleransi cabang otomatis masuk karantina.</p>
+      <form method="post" data-qr-scan-form>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="receive" />
+        {% for field in receive_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
         {% endfor %}
-      </details>
-      {% empty %}<p class="muted">Tidak ada PO disetujui untuk diterima. Buat & setujui PO di Procurement.</p>{% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Terima barang</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="empty-state">
+        Tidak ada PO disetujui dengan sisa qty. Buat dan setujui PO di <a href="{% url 'procurement_po_list' %}">Procurement</a> terlebih dahulu.
+      </div>
+      {% endif %}
     </div>
   </section>
+
   <section class="card">
     <div class="card-hd"><h2>Riwayat GRN</h2></div>
     <div class="card-bd">
@@ -45,7 +55,7 @@
               <td>{{ g.purchase_order.po_no }}</td>
               <td><span class="badge {% if g.status == 'VARIANCE_HOLD' %}badge-warn{% endif %}">{{ g.get_status_display }}</span></td>
             </tr>
-            {% empty %}<tr><td colspan="3" class="muted">Belum ada GRN.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="3"><div class="empty-state">Belum ada GRN.</div></td></tr>{% endfor %}
           </tbody>
         </table>
       </div>

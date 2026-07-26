@@ -2,135 +2,172 @@
 {% load pagination_tags %}
 {% block title %}Outbound SO/DO — Logisphere{% endblock %}
 {% block page_title %}Outbound · Sales Order & Delivery Order{% endblock %}
-{% block page_sub %}Kelola SO & DO dari UI operasional — tanpa Django Admin{% endblock %}
+{% block page_sub %}Kelola pesanan penjualan dan pengiriman dari satu halaman{% endblock %}
 
 {% block content %}
-<div class="grid grid-2">
-  <section class="card">
-    <div class="card-hd"><h2>{% if edit_form %}Edit{% else %}Buat{% endif %} Sales Order</h2></div>
-    <div class="card-bd">
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="{% if edit_form %}update{% else %}create{% endif %}" />
-        {% if edit_form %}<input type="hidden" name="pk" value="{{ edit_form.instance.pk }}" />{% endif %}
+<nav class="tabs" role="tablist" aria-label="SO dan DO">
+  <a class="tab {% if active_tab == 'so' %}active{% endif %}" href="{% url 'outbound_so' %}?tab=so{% if filters.q %}&q={{ filters.q }}{% endif %}{% if filters.so_status %}&so_status={{ filters.so_status }}{% endif %}">Sales Order</a>
+  <a class="tab {% if active_tab == 'do' %}active{% endif %}" href="{% url 'outbound_so' %}?tab=do{% if filters.dq %}&dq={{ filters.dq }}{% endif %}{% if filters.do_status %}&do_status={{ filters.do_status }}{% endif %}">Delivery Order</a>
+</nav>
+
+{% if active_tab == 'so' %}
+<section class="card">
+  <div class="card-hd">
+    <h2>Daftar Sales Order</h2>
+    <button type="button" class="btn btn-lime btn-sm" data-form-modal-target="so-form-modal" aria-haspopup="dialog">+ Buat SO</button>
+  </div>
+  <div class="card-bd" style="padding-top:0">
+    <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">SO terbuka bisa dilanjut ke DO lewat tombol <strong>Buat DO</strong> di kolom aksi.</p>
+    <form class="filter-bar" method="get">
+      <input type="hidden" name="tab" value="so" />
+      <div class="field" style="margin:0"><label>Cari SO</label><input name="q" value="{{ filters.q }}" placeholder="no SO / customer" /></div>
+      <div class="field" style="margin:0"><label>Status</label>
+        <select name="so_status"><option value="">Semua</option>
+          <option value="OPEN" {% if filters.so_status == 'OPEN' %}selected{% endif %}>Open</option>
+          <option value="PARTIAL" {% if filters.so_status == 'PARTIAL' %}selected{% endif %}>Partial</option>
+          <option value="FULFILLED" {% if filters.so_status == 'FULFILLED' %}selected{% endif %}>Fulfilled</option>
+        </select>
+      </div>
+      <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'outbound_so' %}?tab=so">Reset</a></div>
+    </form>
+    <div class="table-wrap" style="margin-top:0.75rem">
+      <table class="stack-table">
+        <thead><tr><th>SO</th><th>Customer</th><th>Qty</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td data-label="SO" class="mono">{{ o.so_no }}</td>
+            <td data-label="Customer">{{ o.customer.name }}</td>
+            <td data-label="Qty">{{ o.qty_shipped }}/{{ o.qty_ordered }}</td>
+            <td data-label="Status"><span class="badge badge-warn">{{ o.get_status_display }}</span></td>
+            <td data-label="Aksi" class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="?tab=so&edit={{ o.pk }}&{{ query_string }}">Edit</a>
+              {% if o.status == 'OPEN' or o.status == 'PARTIAL' %}
+              <a class="btn btn-sm" href="?tab=do&so_for_do={{ o.pk }}">Buat DO</a>
+              {% endif %}
+              <form method="post" class="inline-form" onsubmit="return confirm('Arsipkan SO? Data tetap di database.')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ o.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Arsip</button></form>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="5"><div class="empty-state">Belum ada SO. Klik <strong>+ Buat SO</strong> untuk memulai.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar orders_page %}
+  </div>
+</section>
+
+<div class="form-modal" id="so-form-modal" hidden role="dialog" aria-modal="true" aria-labelledby="so-form-modal-title"{% if edit_form or form.errors %} data-form-modal-auto-open{% endif %}>
+  <div class="form-modal-backdrop" data-form-modal-close></div>
+  <div class="form-modal-dialog">
+    <div class="form-modal-hd">
+      <h2 id="so-form-modal-title">{% if edit_form %}Edit{% else %}Buat{% endif %} Sales Order</h2>
+      <button type="button" class="form-modal-close" data-form-modal-close aria-label="Tutup">×</button>
+    </div>
+    <form method="post" class="form-modal-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if edit_form %}update{% else %}create{% endif %}" />
+      {% if edit_form %}<input type="hidden" name="pk" value="{{ edit_form.instance.pk }}" />{% endif %}
+      <div class="form-modal-bd">
+        <div class="form-modal-grid">
         {% with f=edit_form|default:form %}
         {% for field in f %}
-        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        <div class="field{% if field.name == 'notes' %} field-full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
         {% endfor %}
         {% endwith %}
+        </div>
+      </div>
+      <div class="form-modal-ft">
         <div class="form-actions flex">
           <button class="btn btn-lime" type="submit">Simpan SO</button>
-          {% if edit_form %}<a class="btn btn-ghost" href="{% url 'outbound_so' %}">Batal</a>{% endif %}
+          {% if edit_form %}<a class="btn btn-ghost" href="{% url 'outbound_so' %}?tab=so">Batal</a>{% else %}<button class="btn btn-ghost" type="button" data-form-modal-close>Batal</button>{% endif %}
         </div>
-      </form>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-hd"><h2>Daftar SO</h2></div>
-    <div class="card-bd" style="padding-top:0">
-      <form class="filter-bar" method="get">
-        <div class="field" style="margin:0"><label>Cari SO</label><input name="q" value="{{ filters.q }}" /></div>
-        <div class="field" style="margin:0"><label>Status SO</label>
-          <select name="so_status"><option value="">Semua</option>
-            <option value="OPEN" {% if filters.so_status == 'OPEN' %}selected{% endif %}>Open</option>
-            <option value="PARTIAL" {% if filters.so_status == 'PARTIAL' %}selected{% endif %}>Partial</option>
-            <option value="FULFILLED" {% if filters.so_status == 'FULFILLED' %}selected{% endif %}>Fulfilled</option>
-          </select>
-        </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter SO</button></div>
-      </form>
-      <div class="table-wrap">
-        <table class="stack-table">
-          <thead><tr><th>SO</th><th>Customer</th><th>Qty</th><th>Aksi</th></tr></thead>
-          <tbody>
-            {% for o in orders %}
-            <tr>
-              <td data-label="SO" class="mono">{{ o.so_no }}</td>
-              <td data-label="Customer">{{ o.customer.name }}</td>
-              <td data-label="Qty">{{ o.qty_shipped }}/{{ o.qty_ordered }}</td>
-              <td data-label="Aksi" class="row-actions">
-                <a class="btn btn-ghost btn-sm" href="?edit={{ o.pk }}&{{ query_string }}">Edit</a>
-                {% if o.status == 'OPEN' or o.status == 'PARTIAL' %}
-                <a class="btn btn-sm" href="?so_for_do={{ o.pk }}#do-form">Buat DO</a>
-                {% endif %}
-                <form method="post" class="inline-form" onsubmit="return confirm('Hapus SO?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ o.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
       </div>
-      {% paginate_bar orders_page %}
-    </div>
-  </section>
+    </form>
+  </div>
 </div>
+{% else %}
+<section class="card">
+  <div class="card-hd">
+    <h2>Daftar Delivery Order</h2>
+    <button type="button" class="btn btn-lime btn-sm" data-form-modal-target="do-form-modal" aria-haspopup="dialog">+ Buat DO</button>
+  </div>
+  <div class="card-bd" style="padding-top:0">
+    <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Pilih SO terbuka, qty bal, lalu status. Stok <strong>AVAILABLE</strong> dialokasikan otomatis (kecuali status Draft).</p>
+    <form class="filter-bar" method="get">
+      <input type="hidden" name="tab" value="do" />
+      <div class="field" style="margin:0"><label>Cari DO</label><input name="dq" value="{{ filters.dq }}" placeholder="no DO / SO" /></div>
+      <div class="field" style="margin:0"><label>Status</label>
+        <select name="do_status"><option value="">Semua</option>
+          <option value="DRAFT" {% if filters.do_status == 'DRAFT' %}selected{% endif %}>Draft</option>
+          <option value="ALLOCATED" {% if filters.do_status == 'ALLOCATED' %}selected{% endif %}>Allocated</option>
+          <option value="PICKING" {% if filters.do_status == 'PICKING' %}selected{% endif %}>Picking</option>
+          <option value="LOADING" {% if filters.do_status == 'LOADING' %}selected{% endif %}>Loading</option>
+          <option value="SHIPPED" {% if filters.do_status == 'SHIPPED' %}selected{% endif %}>Shipped</option>
+        </select>
+      </div>
+      <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'outbound_so' %}?tab=do">Reset</a></div>
+    </form>
+    <div class="table-wrap" style="margin-top:0.75rem">
+      <table class="stack-table">
+        <thead><tr><th>DO</th><th>SO</th><th>Qty</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {% for d in delivery_orders %}
+          <tr>
+            <td data-label="DO" class="mono">{{ d.do_no }}</td>
+            <td data-label="SO">{{ d.sales_order.so_no }}</td>
+            <td data-label="Qty">{{ d.qty }}</td>
+            <td data-label="Status"><span class="badge badge-warn">{{ d.get_status_display }}</span></td>
+            <td data-label="Aksi" class="row-actions">
+              {% if d.status != 'SHIPPED' %}
+              <a class="btn btn-ghost btn-sm" href="?tab=do&edit_do={{ d.pk }}&{{ query_string }}">Edit</a>
+              <form method="post" class="inline-form" onsubmit="return confirm('Arsipkan DO {{ d.do_no }}? Data tetap di database.')">{% csrf_token %}<input type="hidden" name="action" value="delete_do" /><input type="hidden" name="pk" value="{{ d.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Arsip</button></form>
+              {% else %}
+              <span class="muted">Selesai</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="5"><div class="empty-state">Belum ada DO. Buat dari tab SO atau klik <strong>+ Buat DO</strong>.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar do_page page_param='do_page' %}
+  </div>
+</section>
 
-<div class="grid grid-2 mt-1" id="do-form">
-  <section class="card">
-    <div class="card-hd"><h2>{% if do_edit_form %}Edit{% else %}Buat{% endif %} Delivery Order</h2></div>
-    <div class="card-bd">
-      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Pilih SO terbuka, qty bal, lalu status. Stok <strong>AVAILABLE</strong> dialokasikan otomatis (kecuali status Draft).</p>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="{% if do_edit_form %}update_do{% else %}create_do{% endif %}" />
-        {% if do_edit_form %}<input type="hidden" name="pk" value="{{ do_edit_form.instance.pk }}" />{% endif %}
+<div class="form-modal" id="do-form-modal" hidden role="dialog" aria-modal="true" aria-labelledby="do-form-modal-title"{% if do_edit_form or do_form.errors %} data-form-modal-auto-open{% endif %}>
+  <div class="form-modal-backdrop" data-form-modal-close></div>
+  <div class="form-modal-dialog">
+    <div class="form-modal-hd">
+      <h2 id="do-form-modal-title">{% if do_edit_form %}Edit{% else %}Buat{% endif %} Delivery Order</h2>
+      <button type="button" class="form-modal-close" data-form-modal-close aria-label="Tutup">×</button>
+    </div>
+    <form method="post" class="form-modal-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if do_edit_form %}update_do{% else %}create_do{% endif %}" />
+      {% if do_edit_form %}<input type="hidden" name="pk" value="{{ do_edit_form.instance.pk }}" />{% endif %}
+      <div class="form-modal-bd">
+        <div class="form-modal-grid">
         {% with f=do_edit_form|default:do_form %}
         {% for field in f %}
-        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        <div class="field{% if field.name == 'notes' %} field-full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
         {% endfor %}
         {% endwith %}
+        </div>
+      </div>
+      <div class="form-modal-ft">
         <div class="form-actions flex">
           <button class="btn btn-lime" type="submit">Simpan DO</button>
-          {% if do_edit_form %}<a class="btn btn-ghost" href="{% url 'outbound_so' %}">Batal</a>{% endif %}
+          {% if do_edit_form %}<a class="btn btn-ghost" href="{% url 'outbound_so' %}?tab=do">Batal</a>{% else %}<button class="btn btn-ghost" type="button" data-form-modal-close>Batal</button>{% endif %}
         </div>
-      </form>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-hd"><h2>Daftar DO</h2></div>
-    <div class="card-bd" style="padding-top:0">
-      <form class="filter-bar" method="get">
-        {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}" />{% endif %}
-        {% if filters.so_status %}<input type="hidden" name="so_status" value="{{ filters.so_status }}" />{% endif %}
-        <div class="field" style="margin:0"><label>Cari DO</label><input name="dq" value="{{ filters.dq }}" /></div>
-        <div class="field" style="margin:0"><label>Status DO</label>
-          <select name="do_status"><option value="">Semua</option>
-            <option value="DRAFT" {% if filters.do_status == 'DRAFT' %}selected{% endif %}>Draft</option>
-            <option value="ALLOCATED" {% if filters.do_status == 'ALLOCATED' %}selected{% endif %}>Allocated</option>
-            <option value="PICKING" {% if filters.do_status == 'PICKING' %}selected{% endif %}>Picking</option>
-            <option value="LOADING" {% if filters.do_status == 'LOADING' %}selected{% endif %}>Loading</option>
-            <option value="SHIPPED" {% if filters.do_status == 'SHIPPED' %}selected{% endif %}>Shipped</option>
-          </select>
-        </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter DO</button><a class="btn btn-ghost btn-sm" href="{% url 'outbound_so' %}">Reset semua</a></div>
-      </form>
-      <div class="table-wrap">
-        <table class="stack-table">
-          <thead><tr><th>DO</th><th>SO</th><th>Qty</th><th>Status</th><th>Aksi</th></tr></thead>
-          <tbody>
-            {% for d in delivery_orders %}
-            <tr>
-              <td data-label="DO" class="mono">{{ d.do_no }}</td>
-              <td data-label="SO">{{ d.sales_order.so_no }}</td>
-              <td data-label="Qty">{{ d.qty }}</td>
-              <td data-label="Status"><span class="badge badge-warn">{{ d.get_status_display }}</span></td>
-              <td data-label="Aksi" class="row-actions">
-                {% if d.status != 'SHIPPED' %}
-                <a class="btn btn-ghost btn-sm" href="?edit_do={{ d.pk }}&{{ query_string }}">Edit</a>
-                <form method="post" class="inline-form" onsubmit="return confirm('Hapus DO {{ d.do_no }}?')">{% csrf_token %}<input type="hidden" name="action" value="delete_do" /><input type="hidden" name="pk" value="{{ d.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
-                {% else %}
-                <span class="muted">Selesai</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
       </div>
-      {% paginate_bar do_page page_param='do_page' %}
-    </div>
-  </section>
+    </form>
+  </div>
 </div>
+{% endif %}
 {% endblock %}

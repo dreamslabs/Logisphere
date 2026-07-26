@@ -15,12 +15,17 @@ from apps.operations.models import (
     DeliveryOrderLine,
     InboundFGDraft,
     Location,
+    OpsNotification,
     PackagingUnit,
     ProductionBatch,
     ProductSKU,
+    ProofOfDelivery,
     PutawayTask,
     RegulatoryLabel,
+    ReturnOrder,
+    ReturnOrderLine,
     SalesOrder,
+    StockAdjustment,
     Supplier,
     Warehouse,
 )
@@ -29,6 +34,7 @@ from apps.tenants.models import Tenant, TenantMembership
 UserModel = get_user_model()
 
 DEMO_PASSWORD = "Logisphere123!"
+DEMO_WH_OPERATOR_USERNAME = "whoperatorowner1"
 
 NUM_OWNERS = 5
 BRANCHES_PER_OWNER = 10
@@ -100,21 +106,36 @@ class Command(BaseCommand):
 
     def _clear(self):
         self._clear_supply()
+        try:
+            from apps.label_inbound.models import LabelInboundDocument, LabelInboundLine
+
+            LabelInboundLine.objects.all().delete()
+            LabelInboundDocument.objects.all().delete()
+        except ImportError:
+            pass
+        ProofOfDelivery.objects.all().delete()
+        ReturnOrderLine.objects.all().delete()
+        ReturnOrder.objects.all().delete()
+        StockAdjustment.objects.all().delete()
+        OpsNotification.objects.all().delete()
+        from apps.audit.models import AuditLog
+
+        AuditLog.objects.all().delete()
         BillingNotification.objects.all().delete()
         TenantBillingLedger.objects.all().delete()
         DeliveryOrderLine.objects.all().delete()
-        DeliveryOrder.objects.all().delete()
-        SalesOrder.objects.all().delete()
+        DeliveryOrder.all_objects.all().delete()
+        SalesOrder.all_objects.all().delete()
         PutawayTask.objects.all().delete()
         InboundFGDraft.objects.all().delete()
         PackagingUnit.objects.all().delete()
-        ProductionBatch.objects.all().delete()
-        RegulatoryLabel.objects.all().delete()
-        Customer.objects.all().delete()
-        Supplier.objects.all().delete()
-        Location.objects.all().delete()
-        Warehouse.objects.all().delete()
-        ProductSKU.objects.all().delete()
+        ProductionBatch.all_objects.all().delete()
+        RegulatoryLabel.all_objects.all().delete()
+        Customer.all_objects.all().delete()
+        Supplier.all_objects.all().delete()
+        Location.all_objects.all().delete()
+        Warehouse.all_objects.all().delete()
+        ProductSKU.all_objects.all().delete()
         TenantMembership.objects.all().delete()
         UserModel.objects.filter(is_superuser=False).delete()
         Tenant.objects.all().delete()
@@ -193,11 +214,13 @@ class Command(BaseCommand):
 
     def _create_demo_workers(self, primary_tenant):
         """Akun role operasional hanya di cabang pertama owner1 — untuk uji login."""
+        UserModel.objects.filter(username="warehouse", role=User.Role.WAREHOUSE).delete()
+
         workers = [
             ("admin", "admin@demo.local", User.Role.TENANT_ADMIN),
             ("qc", "qc@demo.local", User.Role.QC_OFFICER),
             ("packing", "packing@demo.local", User.Role.PACKING_OPERATOR),
-            ("warehouse", "warehouse@demo.local", User.Role.WAREHOUSE),
+            (DEMO_WH_OPERATOR_USERNAME, f"{DEMO_WH_OPERATOR_USERNAME}@demo.local", User.Role.WAREHOUSE),
             ("logistics", "logistics@demo.local", User.Role.LOGISTICS),
             ("auditor", "auditor@demo.local", User.Role.AUDITOR),
         ]
@@ -218,8 +241,8 @@ class Command(BaseCommand):
     def _seed_tenant_data(self, tenant, owner_idx, branch_idx):
         prefix = tenant.slug.replace("-", "")
         skus = self._create_skus(tenant, prefix)
-        wh_rm, wh_fg = self._create_warehouses(tenant, prefix)
-        locations = self._create_locations(tenant, wh_rm, wh_fg, prefix)
+        warehouses, wh_rm, wh_fg = self._create_warehouses(tenant, prefix)
+        locations = self._create_locations(tenant, warehouses, prefix)
         self._create_suppliers(tenant, prefix)
         customers = self._create_customers(tenant, prefix)
         labels = self._create_labels(tenant, prefix)
@@ -229,6 +252,7 @@ class Command(BaseCommand):
         self._create_putaway_tasks(tenant, bal_units, locations)
         self._create_sales_and_delivery(tenant, customers, skus, bal_units, prefix)
         self._seed_supply_chain(tenant, prefix, locations, batches, wh_rm)
+        self._seed_extended_operations(tenant, prefix, skus, bal_units)
 
     def _create_skus(self, tenant, prefix):
         stems_cycle = [12, 16, 20]
@@ -246,36 +270,50 @@ class Command(BaseCommand):
         return skus
 
     def _create_warehouses(self, tenant, prefix):
-        wh_rm = Warehouse.objects.create(
-            tenant=tenant,
-            code=f"{prefix}-RM",
-            name="Gudang Bahan Baku",
-            warehouse_type="RM",
-        )
-        wh_fg = Warehouse.objects.create(
-            tenant=tenant,
-            code=f"{prefix}-FG",
-            name="Gudang Barang Jadi",
-            warehouse_type="FG",
-        )
-        return wh_rm, wh_fg
+        warehouses = []
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            wh_type = "RM" if i % 2 else "FG"
+            warehouses.append(
+                Warehouse.objects.create(
+                    tenant=tenant,
+                    code=f"{prefix}-WH-{i:02d}",
+                    name=(
+                        f"Gudang Bahan Baku #{i}"
+                        if wh_type == "RM"
+                        else f"Gudang Barang Jadi #{i}"
+                    ),
+                    warehouse_type=wh_type,
+                )
+            )
+        wh_rm = next(w for w in warehouses if w.warehouse_type == "RM")
+        wh_fg = next(w for w in warehouses if w.warehouse_type == "FG")
+        return warehouses, wh_rm, wh_fg
 
-    def _create_locations(self, tenant, wh_rm, wh_fg, prefix):
-        zones = [
-            ("FG-A", Location.ZoneType.FG, wh_fg, "FG", 40),
-            ("FG-B", Location.ZoneType.FG, wh_fg, "FG", 40),
-            ("RM-A", Location.ZoneType.RM, wh_rm, "RM", None),
-            ("QUAR", Location.ZoneType.QUARANTINE, wh_fg, "FG", None),
-            ("STG", Location.ZoneType.STAGING_OUT, wh_fg, "FG", None),
-            ("VAULT", Location.ZoneType.REGULATORY, wh_rm, "RM", None),
+    def _create_locations(self, tenant, warehouses, prefix):
+        zone_map = {
+            "FG": (Location.ZoneType.FG, "FG", 40),
+            "RM": (Location.ZoneType.RM, "RM", None),
+        }
+        extra_zones = [
+            Location.ZoneType.QUARANTINE,
+            Location.ZoneType.STAGING_OUT,
+            Location.ZoneType.REGULATORY,
         ]
         locs = []
         for i in range(1, RECORDS_PER_ENTITY + 1):
-            zone_code, zone_type, warehouse, parent, capacity = zones[(i - 1) % len(zones)]
+            wh = warehouses[(i - 1) % len(warehouses)]
+            if wh.warehouse_type == "FG" and i % 4 == 0:
+                zone_type = extra_zones[(i // 4) % len(extra_zones)]
+                parent = "FG"
+                capacity = None
+                zone_code = zone_type
+            else:
+                zone_type, parent, capacity = zone_map[wh.warehouse_type]
+                zone_code = zone_type
             locs.append(
                 Location.objects.create(
                     tenant=tenant,
-                    warehouse=warehouse,
+                    warehouse=wh,
                     code=f"{prefix}-{zone_code}-R{i:02d}",
                     zone_type=zone_type,
                     parent_code=parent,
@@ -491,15 +529,15 @@ class Command(BaseCommand):
             )
 
             MaterialIssueLine.objects.all().delete()
-            MaterialIssue.objects.all().delete()
+            MaterialIssue.all_objects.all().delete()
             GoodsReceiptRMLine.objects.all().delete()
             GoodsReceiptRM.objects.all().delete()
             RawMaterialLot.objects.all().delete()
             PurchaseOrderLine.objects.all().delete()
-            PurchaseOrder.objects.all().delete()
+            PurchaseOrder.all_objects.all().delete()
             MaterialRequestLine.objects.all().delete()
-            MaterialRequest.objects.all().delete()
-            RawMaterial.objects.all().delete()
+            MaterialRequest.all_objects.all().delete()
+            RawMaterial.all_objects.all().delete()
         except ImportError:
             pass
 
@@ -509,8 +547,15 @@ class Command(BaseCommand):
             from apps.material_issue.services import next_issue_no, post_material_issue
             from apps.inbound_rm.models import RawMaterialLot
             from apps.inbound_rm.services import receive_po_line
-            from apps.procurement.models import PurchaseOrder, PurchaseOrderLine, RawMaterial
-            from apps.operations.models import Supplier
+            from apps.label_inbound.models import LabelInboundDocument
+            from apps.label_inbound.services import next_document_no, post_label_inbound
+            from apps.procurement.models import (
+                MaterialRequest,
+                MaterialRequestLine,
+                PurchaseOrder,
+                PurchaseOrderLine,
+                RawMaterial,
+            )
         except ImportError:
             return
 
@@ -520,83 +565,217 @@ class Command(BaseCommand):
             return
 
         materials = []
-        rm_names = [
-            ("TOB-LEAF", "Tembakau rajangan"),
-            ("PAPER-IN", "Kertas dalam"),
-            ("FILTER-ROD", "Filter rod"),
-            ("INK-REG", "Tinta regulasi"),
-            ("WRAP-FOIL", "Foil bungkus"),
+        rm_suffixes = [
+            "TOB-LEAF",
+            "PAPER-IN",
+            "FILTER-ROD",
+            "INK-REG",
+            "WRAP-FOIL",
+            "ADH-TAPE",
+            "CARTON",
+            "PALLET",
+            "GLUE",
+            "FOIL-OUT",
         ]
-        for code, name in rm_names:
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            base = rm_suffixes[(i - 1) % len(rm_suffixes)]
             materials.append(
                 RawMaterial.objects.create(
                     tenant=tenant,
-                    code=f"{prefix}-{code}",
-                    name=name,
-                    unit=RawMaterial.Unit.KG if len(materials) < 3 else RawMaterial.Unit.LOT,
+                    code=f"{prefix}-{base}-{i:02d}",
+                    name=f"Bahan {base} varian #{i}",
+                    unit=RawMaterial.Unit.KG if i % 3 else RawMaterial.Unit.LOT,
                 )
             )
 
-        for i in range(1, 6):
+        mr_statuses = [
+            MaterialRequest.Status.DRAFT,
+            MaterialRequest.Status.SUBMITTED,
+            MaterialRequest.Status.APPROVED,
+            MaterialRequest.Status.REJECTED,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            mr = MaterialRequest.objects.create(
+                tenant=tenant,
+                request_no=f"{prefix}-MR-{i:04d}",
+                status=mr_statuses[(i - 1) % len(mr_statuses)],
+                notes=f"Permintaan bahan demo #{i}",
+            )
+            for j in range(1, 3):
+                mat = materials[(i + j - 2) % len(materials)]
+                MaterialRequestLine.objects.create(
+                    request=mr,
+                    material=mat,
+                    qty_requested=Decimal("10") + Decimal(j * 5) + Decimal(i),
+                )
+
+        po_statuses = [
+            PurchaseOrder.Status.DRAFT,
+            PurchaseOrder.Status.SUBMITTED,
+            PurchaseOrder.Status.APPROVED,
+            PurchaseOrder.Status.PARTIAL,
+            PurchaseOrder.Status.RECEIVED,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
             po = PurchaseOrder.objects.create(
                 tenant=tenant,
-                po_no=f"{prefix}-PO-{i:03d}",
-                asn_no=f"ASN-{prefix}-{i:03d}",
+                po_no=f"{prefix}-PO-{i:04d}",
+                asn_no=f"ASN-{prefix}-{i:04d}",
                 supplier=supplier,
-                expected_date=date.today() + timedelta(days=7),
-                status=PurchaseOrder.Status.APPROVED,
+                expected_date=date.today() + timedelta(days=i),
+                status=po_statuses[(i - 1) % len(po_statuses)],
+                notes=f"PO demo #{i}",
             )
-            for j, mat in enumerate(materials[:3], start=1):
+            for j in range(1, 3):
+                mat = materials[(i + j - 2) % len(materials)]
                 PurchaseOrderLine.objects.create(
                     purchase_order=po,
                     material=mat,
-                    qty_ordered=Decimal("100") + Decimal(j * 10),
+                    qty_ordered=Decimal("100") + Decimal(i * 10) + Decimal(j * 5),
                 )
 
-        po_first = PurchaseOrder.objects.filter(tenant=tenant).order_by("pk").first()
-        if po_first:
-            line = po_first.lines.first()
-            if line:
-                receive_po_line(
-                    tenant,
-                    po_first,
-                    line,
-                    Decimal("109"),
-                    f"{prefix}-LOT-001",
-                    rm_loc.code,
-                    None,
-                )
-            line2 = po_first.lines.exclude(pk=line.pk).first() if line else None
-            if line2:
-                receive_po_line(
-                    tenant,
-                    po_first,
-                    line2,
-                    Decimal("50"),
-                    f"{prefix}-LOT-VAR",
-                    rm_loc.code,
-                    None,
-                )
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            po = PurchaseOrder.objects.filter(tenant=tenant, po_no=f"{prefix}-PO-{i:04d}").first()
+            if not po:
+                continue
+            line = po.lines.first()
+            if not line:
+                continue
+            if po.status in (
+                PurchaseOrder.Status.DRAFT,
+                PurchaseOrder.Status.SUBMITTED,
+                PurchaseOrder.Status.CANCELLED,
+            ):
+                po.status = PurchaseOrder.Status.APPROVED
+                po.save(update_fields=["status", "updated_at"])
+            qty_recv = Decimal("80") + Decimal(i)
+            if i == 3:
+                qty_recv = Decimal("130")
+            receive_po_line(
+                tenant,
+                po,
+                line,
+                qty_recv,
+                f"{prefix}-LOT-{i:03d}",
+                rm_loc.code,
+                None,
+            )
 
-        lot = RawMaterialLot.objects.filter(
-            tenant=tenant,
-            status=RawMaterialLot.Status.AVAILABLE,
-        ).first()
-        batch = batches[0] if batches else None
-        if lot and batch:
+        lots = list(
+            RawMaterialLot.objects.filter(tenant=tenant).order_by("pk")[:RECORDS_PER_ENTITY]
+        )
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            batch = batches[(i - 1) % len(batches)]
             issue = MaterialIssue.objects.create(
                 tenant=tenant,
                 issue_no=next_issue_no(tenant),
                 batch=batch,
                 status=MaterialIssue.Status.DRAFT,
-                notes="Seed demo issue RM",
+                notes=f"Material issue demo #{i}",
             )
-            MaterialIssueLine.objects.create(
-                issue=issue,
-                lot=lot,
-                qty_issued=Decimal("5"),
+            if lots:
+                lot = lots[(i - 1) % len(lots)]
+                MaterialIssueLine.objects.create(
+                    issue=issue,
+                    lot=lot,
+                    qty_issued=Decimal("2"),
+                )
+                if i % 2 == 0 and lot.qty_available >= Decimal("2"):
+                    post_material_issue(issue)
+
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            doc = LabelInboundDocument.objects.create(
+                tenant=tenant,
+                document_no=next_document_no(tenant),
+                bea_cukai_ref=f"BC-{prefix}-{i:04d}",
+                notes=f"Dokumen inbound pita demo #{i}",
             )
-            post_material_issue(issue)
+            post_label_inbound(
+                tenant,
+                doc,
+                [f"{prefix}-BCIN-{i:04d}"],
+                None,
+            )
+
+    def _seed_extended_operations(self, tenant, prefix, skus, bal_units):
+        """POD, retur, penyesuaian stok, notifikasi — 20 record per modul."""
+        dos = list(
+            DeliveryOrder.objects.filter(tenant=tenant).order_by("pk")[:RECORDS_PER_ENTITY]
+        )
+        for i, do in enumerate(dos, start=1):
+            if do.status != DeliveryOrder.Status.SHIPPED:
+                do.status = DeliveryOrder.Status.SHIPPED
+                do.shipped_at = timezone.now()
+                do.save(update_fields=["status", "shipped_at"])
+            ProofOfDelivery.objects.get_or_create(
+                tenant=tenant,
+                delivery_order=do,
+                defaults={
+                    "received_at": timezone.now() - timedelta(hours=i),
+                    "receiver_name": f"Penerima #{i}",
+                    "notes": f"POD demo #{i}",
+                    "status": (
+                        ProofOfDelivery.Status.CONFIRMED
+                        if i % 5
+                        else ProofOfDelivery.Status.DISPUTED
+                    ),
+                },
+            )
+
+        return_statuses = [
+            ReturnOrder.Status.OPEN,
+            ReturnOrder.Status.RECEIVED,
+            ReturnOrder.Status.CLOSED,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            do = dos[(i - 1) % len(dos)] if dos else None
+            ro = ReturnOrder.objects.create(
+                tenant=tenant,
+                return_no=f"{prefix}-RET-{i:04d}",
+                delivery_order=do,
+                sales_order=do.sales_order if do else None,
+                reason=f"Retur demo #{i}",
+                status=return_statuses[(i - 1) % len(return_statuses)],
+            )
+            unit = bal_units[(i - 1) % len(bal_units)]
+            ReturnOrderLine.objects.create(
+                return_order=ro,
+                unit=unit,
+                condition=(
+                    ReturnOrderLine.Condition.GOOD
+                    if i % 3
+                    else ReturnOrderLine.Condition.DAMAGED
+                ),
+            )
+
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            unit = bal_units[(i - 1) % len(bal_units)]
+            sku = skus[(i - 1) % len(skus)]
+            StockAdjustment.objects.create(
+                tenant=tenant,
+                adj_no=f"{prefix}-ADJ-{i:04d}",
+                unit=unit if i % 2 else None,
+                sku=sku if i % 2 else None,
+                qty_delta=(i % 5) - 2,
+                reason=f"Penyesuaian opname demo #{i}",
+                notes=f"Koreksi stok #{i}",
+            )
+
+        notif_kinds = [
+            OpsNotification.Kind.VARIANCE,
+            OpsNotification.Kind.LOW_STOCK,
+            OpsNotification.Kind.GENERAL,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            kind = notif_kinds[(i - 1) % len(notif_kinds)]
+            OpsNotification.objects.create(
+                tenant=tenant,
+                kind=kind,
+                title=f"Notifikasi {kind} #{i}",
+                message=f"Pesan demo notifikasi operasional #{i} untuk cabang {tenant.slug}.",
+                link_url="/wms/inbound/" if kind == OpsNotification.Kind.LOW_STOCK else "",
+                is_read=i % 4 == 0,
+            )
 
     def _ensure_billing(self):
         PlatformBillingConfig.get_solo()
@@ -649,7 +828,7 @@ class Command(BaseCommand):
             )
         self.stdout.write("")
         self.stdout.write("  Pekerja demo (cabang o1-cab01):")
-        for username in ("admin", "qc", "packing", "warehouse", "logistics", "auditor"):
+        for username in ("admin", "qc", "packing", DEMO_WH_OPERATOR_USERNAME, "logistics", "auditor"):
             self.stdout.write(f"    username={username}")
 
 

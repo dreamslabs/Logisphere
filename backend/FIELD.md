@@ -180,8 +180,8 @@ Password: `Logisphere123!` · Cabang contoh: `o1-cab01`
 | 2 | `admin` | `/master/customer/` | Tambah customer jika perlu |
 | 3 | `qc` | `/mes/qc/` | Input batch |
 | 4 | `packing` | `/mes/packing/` | Generate QR + pita |
-| 5 | `warehouse` | `/wms/inbound/` | Receive bal |
-| 6 | `warehouse` | `/wms/putaway/` | Putaway |
+| 5 | `whoperatorowner1` | `/wms/inbound/` | Receive bal |
+| 6 | `whoperatorowner1` | `/wms/putaway/` | Putaway |
 | 7 | `logistics` | `/outbound/so/` | SO + DO |
 | 8 | `logistics` | `/outbound/pick/` | Scan pick |
 | 9 | `logistics` | `/outbound/load/` | Scan load |

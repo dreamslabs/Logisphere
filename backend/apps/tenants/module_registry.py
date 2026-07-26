@@ -95,6 +95,11 @@ FEATURE_GROUPS = [
                 "label": "FEFO (batch produksi tertua)",
                 "help": "Alokasi bal urut batch produksi tertua (lebih ketat dari FIFO unit).",
             },
+            {
+                "key": "mes_packing_realistic",
+                "label": "Agregasi packing realistis",
+                "help": "Banyak bungkus/slop per bal (bukan 1:1:1).",
+            },
         ],
     },
     {

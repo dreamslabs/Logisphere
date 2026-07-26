@@ -40,6 +40,7 @@ urlpatterns = [
     path("master/gudang/", views.admin_warehouse, name="admin_warehouse"),
     path("master/supplier/", views.admin_supplier, name="admin_supplier"),
     path("master/lokasi/", views.admin_lokasi, name="admin_lokasi"),
+    path("master/modul/", views.admin_modul, name="admin_modul"),
     path("portal/audit/", views.portal_audit, name="portal_audit"),
     path("help/", views.help_center, name="help_center"),
     path("help/chat-log/", views.help_chat_log, name="help_chat_log"),

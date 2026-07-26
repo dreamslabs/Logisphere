@@ -1,9 +1,11 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.operations.decorators import ADMIN_ROLES, WMS_ROLES, role_required
 from apps.operations.listing import apply_search, paginate, query_string
-from apps.procurement.models import PurchaseOrder
+from apps.procurement.models import PurchaseOrder, PurchaseOrderLine
 from apps.tenants.middleware import get_request_tenant
 from apps.tenants.modules import supply_module_required
 
@@ -16,12 +18,8 @@ def _ctx(request, **extra):
     return {"query_string": query_string(request), **extra}
 
 
-@supply_module_required("inbound_rm")
-@role_required(*WMS_ROLES, *ADMIN_ROLES)
-def grn_list(request):
-    tenant = get_request_tenant(request)
-    qs = GoodsReceiptRM.objects.filter(tenant=tenant).select_related("purchase_order")
-    page = paginate(request, qs.order_by("-created_at"), per_page=10)
+def _po_line_choices(tenant):
+    choices = []
     po_qs = PurchaseOrder.objects.filter(
         tenant=tenant,
         status__in=[
@@ -29,19 +27,36 @@ def grn_list(request):
             PurchaseOrder.Status.PARTIAL,
         ],
     ).prefetch_related("lines__material")
+    for po in po_qs:
+        for line in po.lines.all():
+            remaining = line.qty_ordered - line.qty_received
+            if remaining <= Decimal("0"):
+                continue
+            label = (
+                f"{po.po_no} · {line.material.code} — sisa {remaining:.3f} {line.material.unit}"
+            )
+            choices.append((str(line.pk), label))
+    return choices
 
-    receive_form = ReceiveRMForm()
+
+@supply_module_required("inbound_rm")
+@role_required(*WMS_ROLES, *ADMIN_ROLES)
+def grn_list(request):
+    tenant = get_request_tenant(request)
+    qs = GoodsReceiptRM.objects.filter(tenant=tenant).select_related("purchase_order")
+    page = paginate(request, qs.order_by("-created_at"), per_page=10)
+    line_choices = _po_line_choices(tenant)
+
+    receive_form = ReceiveRMForm(line_choices=line_choices)
     if request.method == "POST" and request.POST.get("action") == "receive":
-        receive_form = ReceiveRMForm(request.POST)
+        receive_form = ReceiveRMForm(request.POST, line_choices=line_choices)
         if receive_form.is_valid():
-            po = get_object_or_404(PurchaseOrder, pk=receive_form.cleaned_data["po_id"], tenant=tenant)
-            from apps.procurement.models import PurchaseOrderLine
-
             po_line = get_object_or_404(
                 PurchaseOrderLine,
                 pk=receive_form.cleaned_data["po_line_id"],
-                purchase_order=po,
+                purchase_order__tenant=tenant,
             )
+            po = po_line.purchase_order
             ok, msg = receive_po_line(
                 tenant,
                 po,
@@ -60,7 +75,13 @@ def grn_list(request):
     return render(
         request,
         "inbound_rm/grn_list.html",
-        _ctx(request, page=page, grns=page.object_list, po_qs=po_qs, receive_form=receive_form),
+        _ctx(
+            request,
+            page=page,
+            grns=page.object_list,
+            receive_form=receive_form,
+            has_open_po_lines=bool(line_choices),
+        ),
     )
 
 

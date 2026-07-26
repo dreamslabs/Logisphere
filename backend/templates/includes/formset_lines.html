@@ -1,0 +1,32 @@
+{% comment %}
+  line_formset, section_title (optional), line_label (default "Baris")
+{% endcomment %}
+{% if section_title %}
+<h3 class="form-section-title">{{ section_title }}</h3>
+<p class="form-section-hint muted">Tambah atau ubah baris di bawah. Centang hapus untuk menghapus baris yang sudah ada.</p>
+{% endif %}
+{{ line_formset.management_form }}
+<div class="formset-lines">
+  {% for f in line_formset %}
+  <div class="formset-line">
+    <div class="formset-line-hd">
+      <span>{{ line_label|default:"Baris" }} {{ forloop.counter }}</span>
+      {% if f.DELETE %}
+      <label class="formset-delete toggle-row">
+        {{ f.DELETE }}
+        <span>Hapus baris</span>
+      </label>
+      {% endif %}
+    </div>
+    <div class="formset-line-grid">
+      {% for field in f %}
+      {% if field.name != "DELETE" and field.name != "id" %}
+      {% include "includes/form_field.html" with field=field %}
+      {% elif field.name == "id" %}{{ field }}{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <p class="muted">Belum ada baris. Isi form di bawah untuk menambahkan.</p>
+  {% endfor %}
+</div>

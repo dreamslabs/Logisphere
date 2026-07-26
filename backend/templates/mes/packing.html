@@ -5,116 +5,142 @@
 {% block page_sub %}Generate QR · pasang pita cukai · kelola stok label{% endblock %}
 
 {% block content %}
-<div class="grid grid-2">
-  <section class="card">
-    <div class="card-hd"><h2>Generate QR dari batch</h2></div>
-    <div class="card-bd">
-      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Membuat hierarki <strong>bungkus → slop → bal</strong>. Bal berstatus <strong>PENDING_RECEIPT</strong> siap inbound.</p>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="generate" />
-        {% for field in generate_form %}
-        <div class="field">
-          {% if field.name == 'apply_labels' %}
-          <label class="toggle-row">{{ field }}<span><strong>{{ field.label }}</strong></span></label>
-          {% else %}
-          <label>{{ field.label }}</label>{{ field }}
-          {% endif %}
-        </div>
-        {% endfor %}
-        <div class="form-actions flex"><button class="btn btn-lime" type="submit">Generate QR</button></div>
-      </form>
-      <hr class="divider" />
-      <h3>Pasang pita ke bungkus</h3>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="apply_label" />
-        {% for field in apply_form %}
-        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
-        {% endfor %}
-        <div class="form-actions flex"><button class="btn btn-sm" type="submit">Pasang pita</button></div>
-      </form>
-    </div>
-  </section>
+<nav class="tabs" role="tablist" aria-label="Packing">
+  <a class="tab {% if active_tab == 'generate' %}active{% endif %}" href="{% url 'mes_packing' %}?tab=generate">Generate & pita</a>
+  <a class="tab {% if active_tab == 'labels' %}active{% endif %}" href="{% url 'mes_packing' %}?tab=labels{% if filters.label_status %}&label_status={{ filters.label_status }}{% endif %}">Kelola pita cukai</a>
+  <a class="tab {% if active_tab == 'browse' %}active{% endif %}" href="{% url 'mes_packing' %}?tab=browse{% if filters.q %}&q={{ filters.q }}{% endif %}{% if filters.sku %}&sku={{ filters.sku }}{% endif %}">Data bungkus</a>
+</nav>
 
-  <section class="card">
-    <div class="card-hd"><h2>{% if label_edit_form %}Edit{% else %}Tambah{% endif %} pita cukai</h2></div>
-    <div class="card-bd">
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="{% if label_edit_form %}update_label{% else %}create_label{% endif %}" />
-        {% if label_edit_form %}<input type="hidden" name="pk" value="{{ label_edit_form.instance.pk }}" />{% endif %}
+{% if active_tab == 'generate' %}
+<section class="card">
+  <div class="card-hd"><h2>Generate QR dari batch</h2></div>
+  <div class="card-bd">
+    <div class="wizard-steps">
+      <span class="wizard-step is-active">1 · Generate hierarki</span>
+      <span class="wizard-step is-active">2 · Pasang pita (opsional)</span>
+    </div>
+    <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">Membuat hierarki <strong>bungkus → slop → bal</strong>. Bal berstatus <strong>PENDING_RECEIPT</strong> siap inbound FG.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="generate" />
+      {% for field in generate_form %}
+      <div class="field">
+        {% if field.name == 'apply_labels' %}
+        <label class="toggle-row">{{ field }}<span><strong>{{ field.label }}</strong><small class="muted">Otomatis pasang pita available ke bungkus baru</small></span></label>
+        {% else %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% endif %}
+        {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="form-actions flex"><button class="btn btn-lime" type="submit">Generate QR</button></div>
+    </form>
+    <hr class="divider" />
+    <h3 class="form-section-title">Pasang pita ke bungkus</h3>
+    <p class="form-section-hint muted">Scan atau ketik QR bungkus dan seri pita cukai.</p>
+    <form method="post" data-qr-scan-form>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="apply_label" />
+      {% for field in apply_form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}</div>
+      {% endfor %}
+      <div class="form-actions flex"><button class="btn btn-sm" type="submit">Pasang pita</button></div>
+    </form>
+  </div>
+</section>
+{% elif active_tab == 'labels' %}
+<section class="card">
+  <div class="card-hd">
+    <h2>Stok pita cukai</h2>
+    <button type="button" class="btn btn-lime btn-sm" data-form-modal-target="label-form-modal" aria-haspopup="dialog">+ Tambah pita</button>
+  </div>
+  <div class="card-bd" style="padding-top:0">
+    <form class="filter-bar" method="get">
+      <input type="hidden" name="tab" value="labels" />
+      <div class="field" style="margin:0"><label>Status</label>
+        <select name="label_status"><option value="">Semua</option>
+          <option value="AVAILABLE" {% if filters.label_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
+          <option value="APPLIED" {% if filters.label_status == 'APPLIED' %}selected{% endif %}>Applied</option>
+          <option value="ISSUED" {% if filters.label_status == 'ISSUED' %}selected{% endif %}>Issued</option>
+          <option value="RECEIVED" {% if filters.label_status == 'RECEIVED' %}selected{% endif %}>Received</option>
+        </select>
+      </div>
+      <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}?tab=labels">Reset</a></div>
+    </form>
+    <div class="table-wrap mt-1">
+      <table class="stack-table">
+        <thead><tr><th>Seri</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {% for l in labels %}
+          <tr>
+            <td data-label="Seri" class="mono">{{ l.seri_label }}</td>
+            <td data-label="Status"><span class="badge">{{ l.get_status_display }}</span></td>
+            <td data-label="Aksi" class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="?tab=labels&edit_label={{ l.pk }}&{{ query_string }}">Edit</a>
+              {% if not l.applied_units.exists %}
+              <form method="post" class="inline-form" onsubmit="return confirm('Arsipkan pita? Data tetap di database.')">{% csrf_token %}<input type="hidden" name="action" value="delete_label" /><input type="hidden" name="pk" value="{{ l.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Arsip</button></form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="3"><div class="empty-state">Belum ada pita. Klik <strong>+ Tambah pita</strong>.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar labels_page page_param='label_page' %}
+  </div>
+</section>
+
+<div class="form-modal" id="label-form-modal" hidden role="dialog" aria-modal="true" aria-labelledby="label-form-modal-title"{% if label_edit_form or label_form.errors %} data-form-modal-auto-open{% endif %}>
+  <div class="form-modal-backdrop" data-form-modal-close></div>
+  <div class="form-modal-dialog">
+    <div class="form-modal-hd">
+      <h2 id="label-form-modal-title">{% if label_edit_form %}Edit{% else %}Tambah{% endif %} pita cukai</h2>
+      <button type="button" class="form-modal-close" data-form-modal-close aria-label="Tutup">×</button>
+    </div>
+    <form method="post" class="form-modal-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if label_edit_form %}update_label{% else %}create_label{% endif %}" />
+      {% if label_edit_form %}<input type="hidden" name="pk" value="{{ label_edit_form.instance.pk }}" />{% endif %}
+      <div class="form-modal-bd">
+        <div class="form-modal-grid">
         {% with f=label_edit_form|default:label_form %}
         {% for field in f %}
-        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
         {% endfor %}
         {% endwith %}
+        </div>
+      </div>
+      <div class="form-modal-ft">
         <div class="form-actions flex">
           <button class="btn btn-lime" type="submit">Simpan pita</button>
-          {% if label_edit_form %}<a class="btn btn-ghost" href="{% url 'mes_packing' %}">Batal</a>{% endif %}
+          {% if label_edit_form %}<a class="btn btn-ghost" href="{% url 'mes_packing' %}?tab=labels">Batal</a>{% else %}<button class="btn btn-ghost" type="button" data-form-modal-close>Batal</button>{% endif %}
         </div>
-      </form>
-    </div>
-  </section>
-</div>
-
-<div class="grid grid-2 mt-1">
-  <section class="card">
-    <div class="card-hd"><h2>Bungkus + Pita Cukai</h2></div>
-    <div class="card-bd">
-      <form class="filter-bar" method="get">
-        <div class="field" style="margin:0"><label>Cari QR</label><input name="q" value="{{ filters.q }}" /></div>
-        <div class="field" style="margin:0"><label>SKU</label>
-          <select name="sku"><option value="">Semua</option>{% for s in skus %}<option value="{{ s.id }}" {% if filters.sku == s.id|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>{% endfor %}</select>
-        </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button></div>
-      </form>
-      <div class="list-scan mt-1">
-        {% for u in bungkus %}
-        <div class="item"><code>{{ u.qr_code }}</code><span class="badge badge-ok">{% if u.regulatory_label %}{{ u.regulatory_label.seri_label }}{% else %}—{% endif %}</span></div>
-        {% endfor %}
       </div>
-      {% paginate_bar page_obj %}
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-hd"><h2>Stok pita</h2></div>
-    <div class="card-bd">
-      <form class="filter-bar" method="get">
-        {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}" />{% endif %}
-        {% if filters.sku %}<input type="hidden" name="sku" value="{{ filters.sku }}" />{% endif %}
-        <div class="field" style="margin:0"><label>Status</label>
-          <select name="label_status"><option value="">Semua</option>
-            <option value="AVAILABLE" {% if filters.label_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
-            <option value="APPLIED" {% if filters.label_status == 'APPLIED' %}selected{% endif %}>Applied</option>
-            <option value="ISSUED" {% if filters.label_status == 'ISSUED' %}selected{% endif %}>Issued</option>
-            <option value="RECEIVED" {% if filters.label_status == 'RECEIVED' %}selected{% endif %}>Received</option>
-          </select>
-        </div>
-        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}">Reset</a></div>
-      </form>
-      <div class="table-wrap mt-1">
-        <table class="stack-table">
-          <thead><tr><th>Seri</th><th>Status</th><th>Aksi</th></tr></thead>
-          <tbody>
-            {% for l in labels %}
-            <tr>
-              <td data-label="Seri" class="mono">{{ l.seri_label }}</td>
-              <td data-label="Status"><span class="badge">{{ l.get_status_display }}</span></td>
-              <td data-label="Aksi" class="row-actions">
-                <a class="btn btn-ghost btn-sm" href="?edit_label={{ l.pk }}&{{ query_string }}">Edit</a>
-                {% if not l.applied_units.exists %}
-                <form method="post" class="inline-form" onsubmit="return confirm('Hapus pita?')">{% csrf_token %}<input type="hidden" name="action" value="delete_label" /><input type="hidden" name="pk" value="{{ l.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% paginate_bar labels_page page_param='label_page' %}
-    </div>
-  </section>
+    </form>
+  </div>
 </div>
+{% else %}
+<section class="card">
+  <div class="card-hd"><h2>Bungkus + Pita Cukai</h2></div>
+  <div class="card-bd">
+    <form class="filter-bar" method="get">
+      <input type="hidden" name="tab" value="browse" />
+      <div class="field" style="margin:0"><label>Cari QR</label><input name="q" value="{{ filters.q }}" /></div>
+      <div class="field" style="margin:0"><label>SKU</label>
+        <select name="sku"><option value="">Semua</option>{% for s in skus %}<option value="{{ s.id }}" {% if filters.sku == s.id|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>{% endfor %}</select>
+      </div>
+      <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}?tab=browse">Reset</a></div>
+    </form>
+    <div class="list-scan mt-1">
+      {% for u in bungkus %}
+      <div class="item"><code>{{ u.qr_code }}</code><span class="badge badge-ok">{% if u.regulatory_label %}{{ u.regulatory_label.seri_label }}{% else %}—{% endif %}</span></div>
+      {% empty %}<div class="empty-state">Tidak ada bungkus. Generate QR dari tab <strong>Generate & pita</strong>.</div>{% endfor %}
+    </div>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

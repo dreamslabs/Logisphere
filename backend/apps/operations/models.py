@@ -1,7 +1,17 @@
 from django.db import models
 
+from apps.audit.mixins import SoftDeleteMixin
 
-class ProductSKU(models.Model):
+
+def _alive_unique(fields, name):
+    return models.UniqueConstraint(
+        fields=fields,
+        condition=models.Q(is_deleted=False),
+        name=name,
+    )
+
+
+class ProductSKU(SoftDeleteMixin, models.Model):
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="skus")
     code = models.CharField(max_length=32)
     name = models.CharField(max_length=120)
@@ -16,30 +26,34 @@ class ProductSKU(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ("tenant", "code")
         ordering = ["code"]
         indexes = [
             models.Index(fields=["tenant", "is_active"], name="sku_tenant_active_idx"),
+        ]
+        constraints = [
+            _alive_unique(["tenant", "code"], "sku_tenant_code_alive_uniq"),
         ]
 
     def __str__(self):
         return f"{self.code} · {self.name}"
 
 
-class Warehouse(models.Model):
+class Warehouse(SoftDeleteMixin, models.Model):
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="warehouses")
     code = models.CharField(max_length=32)
     name = models.CharField(max_length=120)
     warehouse_type = models.CharField(max_length=16, choices=[("RM", "RM"), ("FG", "FG")])
 
     class Meta:
-        unique_together = ("tenant", "code")
+        constraints = [
+            _alive_unique(["tenant", "code"], "wh_tenant_code_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.code
 
 
-class Location(models.Model):
+class Location(SoftDeleteMixin, models.Model):
     class ZoneType(models.TextChoices):
         RM = "RM", "Raw Material"
         FG = "FG", "Finished Goods"
@@ -55,14 +69,16 @@ class Location(models.Model):
     capacity_bal = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
-        unique_together = ("tenant", "code")
         ordering = ["code"]
+        constraints = [
+            _alive_unique(["tenant", "code"], "loc_tenant_code_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.code
 
 
-class Supplier(models.Model):
+class Supplier(SoftDeleteMixin, models.Model):
     class SourceType(models.TextChoices):
         OWNER = "OWNER", "Owner / pemasok internal"
         EXTERNAL = "EXTERNAL", "Supplier eksternal"
@@ -85,25 +101,29 @@ class Supplier(models.Model):
     )
 
     class Meta:
-        unique_together = ("tenant", "code")
+        constraints = [
+            _alive_unique(["tenant", "code"], "sup_tenant_code_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class Customer(models.Model):
+class Customer(SoftDeleteMixin, models.Model):
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="customers")
     code = models.CharField(max_length=32)
     name = models.CharField(max_length=120)
 
     class Meta:
-        unique_together = ("tenant", "code")
+        constraints = [
+            _alive_unique(["tenant", "code"], "cust_tenant_code_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class RegulatoryLabel(models.Model):
+class RegulatoryLabel(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         RECEIVED = "RECEIVED", "Received"
         AVAILABLE = "AVAILABLE", "Available"
@@ -117,14 +137,16 @@ class RegulatoryLabel(models.Model):
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("tenant", "seri_label")
         ordering = ["seri_label"]
+        constraints = [
+            _alive_unique(["tenant", "seri_label"], "label_tenant_seri_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.seri_label
 
 
-class ProductionBatch(models.Model):
+class ProductionBatch(SoftDeleteMixin, models.Model):
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="batches")
     batch_no = models.CharField(max_length=32)
     sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT, related_name="batches")
@@ -138,10 +160,12 @@ class ProductionBatch(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("tenant", "batch_no")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "-created_at"], name="batch_tenant_created_idx"),
+        ]
+        constraints = [
+            _alive_unique(["tenant", "batch_no"], "batch_tenant_no_alive_uniq"),
         ]
 
     def __str__(self):
@@ -233,7 +257,7 @@ class PutawayTask(models.Model):
         return f"{self.unit.qr_code} → {self.suggested_location.code}"
 
 
-class SalesOrder(models.Model):
+class SalesOrder(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         OPEN = "OPEN", "Open"
         PARTIAL = "PARTIAL", "Partial"
@@ -251,16 +275,18 @@ class SalesOrder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("tenant", "so_no")
         indexes = [
             models.Index(fields=["tenant", "status"], name="so_tenant_status_idx"),
+        ]
+        constraints = [
+            _alive_unique(["tenant", "so_no"], "so_tenant_no_alive_uniq"),
         ]
 
     def __str__(self):
         return self.so_no
 
 
-class DeliveryOrder(models.Model):
+class DeliveryOrder(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         ALLOCATED = "ALLOCATED", "Allocated"
@@ -279,9 +305,11 @@ class DeliveryOrder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("tenant", "do_no")
         indexes = [
             models.Index(fields=["tenant", "status"], name="do_tenant_status_idx"),
+        ]
+        constraints = [
+            _alive_unique(["tenant", "do_no"], "do_tenant_no_alive_uniq"),
         ]
 
     def __str__(self):

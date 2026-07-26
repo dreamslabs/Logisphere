@@ -77,7 +77,7 @@ flowchart TB
 | `tenant_admin` | `admin` | `/master/lokasi/` (cabang `o1-cab01`) |
 | `qc_officer` | `qc` | `/mes/qc/` |
 | `packing_operator` | `packing` | `/mes/packing/` |
-| `warehouse` | `warehouse` | `/wms/inbound/` |
+| `whoperatorowner1` | `warehouse` | `/wms/inbound/` |
 | `logistics` | `logistics` | `/outbound/so/` |
 | `auditor` | `auditor` | `/portal/audit/` |
 
@@ -566,7 +566,7 @@ Membuat:
 
 - **5 owner** (`owner1` … `owner5`), masing-masing **10 cabang** (50 tenant total)
 - **20 record** per entitas utama per cabang (SKU, batch, customer, SO/DO, dll.)
-- Pekerja demo di cabang `o1-cab01`: `admin`, `qc`, `packing`, `warehouse`, `logistics`, `auditor`
+- Pekerja demo di cabang `o1-cab01`: `admin`, `qc`, `packing`, `whoperatorowner1`, `logistics`, `auditor`
 - Ledger tagihan platform per cabang × periode (billing)
 
 ### 8.2 Contoh QR di seed
@@ -586,8 +586,8 @@ Membuat:
 | 0c | `owner1` | `/cabang/tagihan/` | Pantau tagihan platform |
 | 1 | `qc` | `/mes/qc/` | Buat atau edit batch produksi |
 | 2 | `packing` | `/mes/packing/` | Lihat bungkus & pita cukai |
-| 3 | `warehouse` | `/wms/inbound/` | Scan bal `PENDING_RECEIPT` |
-| 4 | `warehouse` | `/wms/putaway/` | Scan QR + kode lokasi |
+| 3 | `whoperatorowner1` | `/wms/inbound/` | Scan bal `PENDING_RECEIPT` |
+| 4 | `whoperatorowner1` | `/wms/putaway/` | Scan QR + kode lokasi |
 | 5 | `logistics` | `/outbound/so/` | Buat Sales Order baru |
 | 6 | `logistics` | `/outbound/so/` | Buat DO dari SO · ubah status ke PICKING/LOADING |
 | 7 | `logistics` | `/outbound/ship/` | Confirm ship |

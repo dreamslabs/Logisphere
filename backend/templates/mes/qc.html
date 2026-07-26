@@ -44,7 +44,7 @@
             {% endif %}
             <td data-label="Aksi" class="row-actions">
               <a class="btn btn-ghost btn-sm" href="?edit={{ b.pk }}&{{ query_string }}">Edit</a>
-              <form method="post" class="inline-form" onsubmit="return confirm('Hapus batch ini?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ b.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
+              <form method="post" class="inline-form" onsubmit="return confirm('Arsipkan batch ini? Data tetap di database.')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ b.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Arsip</button></form>
             </td>
           </tr>
           {% empty %}<tr><td colspan="{% if show_rm_consumption %}6{% else %}5{% endif %}">Tidak ada data.</td></tr>{% endfor %}

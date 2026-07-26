@@ -1,6 +1,10 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.audit.permissions import require_crud
+from apps.audit.services import audit_create
+from apps.audit.view_helpers import save_create
+
 from apps.operations.decorators import ADMIN_ROLES, MES_ROLES, role_required
 from apps.operations.listing import paginate, query_string
 from apps.tenants.middleware import get_request_tenant
@@ -40,12 +44,14 @@ def issue_create(request):
         form = MaterialIssueForm(request.POST, instance=issue, tenant=tenant)
         line_formset = MaterialIssueLineFormSet(request.POST, instance=issue, form_kwargs={"tenant": tenant})
         if form.is_valid() and line_formset.is_valid():
+            require_crud(request.user, "material_issue", "create")
             issue = form.save(commit=False)
             issue.tenant = tenant
             issue.issued_by = request.user
             issue.save()
             line_formset.instance = issue
             line_formset.save()
+            audit_create(request, "material_issue", issue, tenant=tenant)
             if request.POST.get("action") == "post":
                 ok, msg = post_material_issue(issue)
                 if ok:

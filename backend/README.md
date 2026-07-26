@@ -10,6 +10,7 @@ Aplikasi MES + WMS multi-tenant dengan Django 5, SQLite (sementara), dan Docker.
 | [STATUS.md](./STATUS.md) | **Sudah vs belum** — gap bisnis & roadmap |
 | [UI_GUIDELINES.md](./UI_GUIDELINES.md) | Pedoman UI — hindari duplikasi kontrol |
 | [FIELD.md](./FIELD.md) | Peta CRUD operasional per role (lapangan & admin) |
+| [AUDIT.md](./AUDIT.md) | Audit log DB, soft delete, matriks CRUD per resource |
 | [OWNER.md](./OWNER.md) | Panduan owner: cabang, tim, tagihan, onboarding |
 | `/help/` → **Owner Pabrik** | FAQ interaktif + chatbot bantuan |
 
@@ -48,7 +49,7 @@ python manage.py runserver 0.0.0.0:8000
 | Tenant admin | `admin` | `/master/lokasi/` (cabang `o1-cab01`) |
 | QC officer | `qc` | `/mes/qc/` |
 | Packing operator | `packing` | `/mes/packing/` |
-| Warehouse | `warehouse` | `/wms/inbound/` |
+| Warehouse operator | `whoperatorowner1` | `/wms/inbound/` |
 | Logistics | `logistics` | `/outbound/so/` |
 | Auditor Bea Cukai | `auditor` | `/portal/audit/` |
 
@@ -70,6 +71,7 @@ python manage.py runserver 0.0.0.0:8000
 | `/master/customer/` | Admin: master customer |
 | `/master/gudang/` | Admin: master gudang |
 | `/master/lokasi/` | Admin: master lokasi rak |
+| `/master/modul/` | Admin: **pengaturan modul & sub-fitur** per cabang |
 
 ## Fitur list (pagination & filter)
 
@@ -138,7 +140,12 @@ python manage.py seed_demo --force
 Membuat:
 
 - **5 owner** × **10 cabang** = **50 tenant**
-- **20 record** per entitas utama per cabang (SKU, batch, customer, SO/DO, inbound, putaway, dll.)
+- **20 record** per modul/entitas per cabang, termasuk:
+  - Master: SKU, gudang, lokasi, supplier, customer
+  - MES: batch QC, pita cukai, hierarki QR (bal)
+  - WMS: inbound FG, putaway, POD, retur, penyesuaian stok, notifikasi
+  - Outbound: SO, DO
+  - Supply: bahan baku, permintaan, PO, GRN/lot RM, material issue, inbound pita
 - Ledger tagihan platform (beberapa periode)
 - Pekerja demo di cabang pertama owner1 (`o1-cab01`)
 

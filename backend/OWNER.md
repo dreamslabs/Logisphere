@@ -190,7 +190,7 @@ Tenant admin **tanpa** delegasi tidak bisa mengubah data supplier — hanya owne
 - URL: **`/cabang/<id>/`**
 - Ubah nama, kode cabang, profil industri.
 - **Arsip cabang** — nonaktifkan cabang (toggle `owner_branch_archive` di Master Lokasi).
-- **Pengaturan modul & kebijakan** — di **Master Lokasi** (`/master/lokasi/`): matikan grup (MES, WMS, Outbound, Supply, Keuangan) atau sub-fitur (POD, retur, wave, FIFO/FEFO, packing realistis, dll.) per cabang.
+- **Pengaturan modul & kebijakan** — di **Pengaturan modul** (`/master/modul/`): matikan grup atau sub-fitur per cabang. Paket cepat: produksi saja, gudang + kirim, minimal.
 - Tombol **Jadikan cabang aktif** untuk berpindah konteks operasional.
 
 ### 5.4 Switcher cabang (topbar)

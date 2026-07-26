@@ -6,8 +6,11 @@ from apps.operations.forms import QR_SCAN_INPUT_ATTRS
 
 
 class ReceiveRMForm(forms.Form):
-    po_id = forms.IntegerField(widget=forms.HiddenInput())
-    po_line_id = forms.IntegerField(widget=forms.HiddenInput())
+    po_line_id = forms.ChoiceField(
+        label="Baris PO",
+        choices=[],
+        widget=forms.Select(attrs={"class": "input"}),
+    )
     lot_no = forms.CharField(
         max_length=32,
         label="Lot / batch RM",
@@ -24,8 +27,17 @@ class ReceiveRMForm(forms.Form):
         max_length=32,
         required=False,
         label="Kode lokasi RM",
-        widget=forms.TextInput(attrs={**QR_SCAN_INPUT_ATTRS, "data-qr-scan-location": "true", "placeholder": "RM-A01"}),
+        widget=forms.TextInput(
+            attrs={**QR_SCAN_INPUT_ATTRS, "data-qr-scan-location": "true", "placeholder": "RM-A01"}
+        ),
     )
+
+    def __init__(self, *args, line_choices=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = line_choices or []
+        self.fields["po_line_id"].choices = choices
+        if not choices:
+            self.fields["po_line_id"].widget.attrs["disabled"] = True
 
 
 class QuarantineReleaseForm(forms.Form):

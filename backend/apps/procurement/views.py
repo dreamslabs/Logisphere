@@ -1,7 +1,11 @@
 from django.contrib import messages
-from django.db.models import ProtectedError
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.audit.permissions import require_crud
+from apps.audit.permissions import require_crud
+from apps.audit.services import audit_create, audit_update, snapshot_model
+from apps.audit.view_helpers import archive_record, save_create, save_update
 from apps.operations.decorators import ADMIN_ROLES, role_required
 from apps.operations.listing import apply_search, paginate, query_string
 from apps.tenants.middleware import get_request_tenant
@@ -40,9 +44,7 @@ def raw_material_list(request):
     if request.method == "POST" and request.POST.get("action") == "create":
         form = RawMaterialForm(request.POST)
         if form.is_valid():
-            obj = form.save(commit=False)
-            obj.tenant = tenant
-            obj.save()
+            obj = save_create(request, "raw_material", form, tenant=tenant)
             messages.success(request, f"Bahan baku {obj.code} ditambahkan.")
             return redirect("procurement_material_list")
 
@@ -88,12 +90,14 @@ def po_create(request):
         form = PurchaseOrderForm(request.POST, instance=po, tenant=tenant)
         line_formset = PurchaseOrderLineFormSet(request.POST, instance=po, form_kwargs={"tenant": tenant})
         if form.is_valid() and line_formset.is_valid():
+            require_crud(request.user, "purchase_order", "create")
             po = form.save(commit=False)
             po.tenant = tenant
             po.created_by = request.user
             po.save()
             line_formset.instance = po
             line_formset.save()
+            audit_create(request, "purchase_order", po, tenant=tenant)
             messages.success(request, f"PO {po.po_no} dibuat.")
             return redirect("procurement_po_list")
 
@@ -118,16 +122,11 @@ def po_edit(request, pk):
 
     if request.method == "POST":
         if request.POST.get("action") == "delete":
-            try:
-                po.delete()
-                messages.success(request, "PO dihapus.")
-                return redirect("procurement_po_list")
-            except ProtectedError:
-                messages.error(request, "PO tidak bisa dihapus — sudah dipakai GRN.")
-                return redirect("procurement_po_edit", pk=pk)
+            archive_record(request, "purchase_order", po, success_msg="PO diarsipkan.")
+            return redirect("procurement_po_list")
 
         if form.is_valid() and line_formset.is_valid():
-            form.save()
+            save_update(request, "purchase_order", po, form)
             line_formset.save()
             messages.success(request, "PO diperbarui.")
             return redirect("procurement_po_list")
@@ -175,6 +174,7 @@ def request_create(request):
         form = MaterialRequestForm(request.POST, instance=mr, is_owner=is_owner)
         line_formset = MaterialRequestLineFormSet(request.POST, instance=mr, form_kwargs={"tenant": tenant})
         if form.is_valid() and line_formset.is_valid():
+            require_crud(request.user, "material_request", "create")
             mr = form.save(commit=False)
             mr.tenant = tenant
             mr.requested_by = request.user
@@ -183,6 +183,7 @@ def request_create(request):
             mr.save()
             line_formset.instance = mr
             line_formset.save()
+            audit_create(request, "material_request", mr, tenant=tenant)
             messages.success(request, f"Permintaan {mr.request_no} disimpan.")
             return redirect("procurement_request_list")
 
@@ -201,12 +202,16 @@ def request_approve(request, pk):
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "approve":
+            before = snapshot_model(mr, ["status"])
             mr.status = MaterialRequest.Status.APPROVED
             mr.save(update_fields=["status", "updated_at"])
+            audit_update(request, "material_request", mr, before, fields=["status"], tenant=tenant)
             messages.success(request, "Permintaan disetujui.")
         elif action == "reject":
+            before = snapshot_model(mr, ["status"])
             mr.status = MaterialRequest.Status.REJECTED
             mr.save(update_fields=["status", "updated_at"])
+            audit_update(request, "material_request", mr, before, fields=["status"], tenant=tenant)
             messages.warning(request, "Permintaan ditolak.")
         elif action == "to_po" and mr.lines.exists():
             supplier_id = request.POST.get("supplier_id")
@@ -220,5 +225,6 @@ def request_approve(request, pk):
             if err:
                 messages.error(request, err)
             else:
+                audit_create(request, "purchase_order", po, tenant=tenant)
                 messages.success(request, f"PO {po.po_no} dibuat dari permintaan.")
     return redirect("procurement_request_list")

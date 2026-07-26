@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Sum, ProtectedError
+from django.db.models import Count, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,6 +16,10 @@ from apps.tenants.supply_delegation import user_can_manage_supply
 from apps.accounts.models import User
 
 from apps.tenants.module_registry import feature_required, tenant_feature_enabled
+
+from apps.audit.view_helpers import archive_record, save_create, save_update
+from apps.audit.permissions import require_crud
+from apps.audit.services import audit_update, snapshot_model
 
 from .decorators import ADMIN_ROLES, AUDITOR_ROLES, MES_ROLES, OUTBOUND_ROLES, WMS_ROLES, role_required
 from apps.tenants.platform_dashboard import build_platform_dashboard
@@ -73,6 +77,44 @@ def _ctx(request, **extra):
     return {"query_string": query_string(request), **extra}
 
 
+def _redirect_tab(url_name, tab, **query):
+    params = {"tab": tab}
+    for key, val in query.items():
+        if val:
+            params[key] = val
+    qs = "&".join(f"{k}={v}" for k, v in params.items())
+    return redirect(f"{reverse(url_name)}?{qs}")
+
+
+def _outbound_active_tab(request, do_edit_form=None, do_form=None):
+    tab = request.GET.get("tab", "").strip()
+    if tab in ("so", "do"):
+        return tab
+    if (
+        request.GET.get("edit_do")
+        or request.GET.get("so_for_do")
+        or request.GET.get("do_status")
+        or request.GET.get("dq")
+    ):
+        return "do"
+    if do_edit_form or (do_form and do_form.errors):
+        return "do"
+    return "so"
+
+
+def _packing_active_tab(request, label_edit_form=None, label_form=None):
+    tab = request.GET.get("tab", "").strip()
+    if tab in ("generate", "labels", "browse"):
+        return tab
+    if request.GET.get("edit_label") or request.GET.get("label_status"):
+        return "labels"
+    if label_edit_form or (label_form and label_form.errors):
+        return "labels"
+    if request.GET.get("q") or request.GET.get("sku"):
+        return "browse"
+    return "generate"
+
+
 @role_required(*MES_ROLES, *WMS_ROLES, *OUTBOUND_ROLES, *AUDITOR_ROLES, *ADMIN_ROLES)
 def dashboard(request):
     user = request.user
@@ -101,28 +143,39 @@ def mes_qc(request):
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "create":
-            form = ProductionBatchForm(request.POST, tenant=tenant)
+            form = ProductionBatchForm(request.POST, tenant=tenant, user=request.user)
             if form.is_valid():
-                batch = form.save(commit=False)
-                batch.tenant = tenant
-                batch.save()
+                batch = save_create(
+                    request,
+                    "production_batch",
+                    form,
+                    tenant=tenant,
+                )
                 messages.success(request, f"Batch {batch.batch_no} berhasil disimpan.")
                 return redirect("mes_qc")
             messages.error(request, "Gagal menyimpan batch. Periksa form.")
         elif action == "update":
             edit_obj = get_object_or_404(ProductionBatch, pk=request.POST.get("pk"), tenant=tenant)
-            edit_form = ProductionBatchForm(request.POST, instance=edit_obj, tenant=tenant)
+            edit_form = ProductionBatchForm(request.POST, instance=edit_obj, tenant=tenant, user=request.user)
             if edit_form.is_valid():
-                edit_form.save()
-                messages.success(request, f"Batch {edit_obj.batch_no} diperbarui.")
+                save_update(
+                    request,
+                    "production_batch",
+                    edit_obj,
+                    edit_form,
+                    success_msg=f"Batch {edit_obj.batch_no} diperbarui.",
+                )
                 return redirect("mes_qc")
             form = ProductionBatchForm(tenant=tenant, user=request.user)
             messages.error(request, "Gagal memperbarui batch.")
         elif action == "delete":
             obj = get_object_or_404(ProductionBatch, pk=request.POST.get("pk"), tenant=tenant)
-            batch_no = obj.batch_no
-            obj.delete()
-            messages.success(request, f"Batch {batch_no} dihapus.")
+            archive_record(
+                request,
+                "production_batch",
+                obj,
+                success_msg=f"Batch {obj.batch_no} diarsipkan.",
+            )
             return redirect("mes_qc")
 
     if request.GET.get("edit"):
@@ -200,7 +253,7 @@ def mes_packing(request):
                     )
                 else:
                     messages.error(request, err)
-                return redirect("mes_packing")
+                return _redirect_tab("mes_packing", "generate")
             messages.error(request, "Gagal generate QR. Periksa form.")
         elif action == "apply_label":
             apply_form = ApplyLabelForm(request.POST)
@@ -214,33 +267,44 @@ def mes_packing(request):
                     messages.success(request, "Pita cukai berhasil dipasang ke bungkus.")
                 else:
                     messages.error(request, err)
-                return redirect("mes_packing")
+                return _redirect_tab("mes_packing", "generate")
         elif action == "create_label":
             label_form = RegulatoryLabelForm(request.POST, tenant=tenant)
             if label_form.is_valid():
-                label = label_form.save(commit=False)
-                label.tenant = tenant
-                label.save()
-                messages.success(request, f"Pita {label.seri_label} ditambahkan.")
-                return redirect("mes_packing")
+                save_create(
+                    request,
+                    "regulatory_label",
+                    label_form,
+                    tenant=tenant,
+                )
+                messages.success(request, f"Pita ditambahkan.")
+                return _redirect_tab("mes_packing", "labels")
             messages.error(request, "Gagal menambah pita cukai.")
         elif action == "update_label":
             label = get_object_or_404(RegulatoryLabel, pk=request.POST.get("pk"), tenant=tenant)
             label_edit_form = RegulatoryLabelForm(request.POST, instance=label, tenant=tenant)
             if label_edit_form.is_valid():
-                label_edit_form.save()
-                messages.success(request, f"Pita {label.seri_label} diperbarui.")
-                return redirect("mes_packing")
+                save_update(
+                    request,
+                    "regulatory_label",
+                    label,
+                    label_edit_form,
+                    success_msg=f"Pita {label.seri_label} diperbarui.",
+                )
+                return _redirect_tab("mes_packing", "labels")
             label_form = RegulatoryLabelForm(tenant=tenant)
         elif action == "delete_label":
             label = get_object_or_404(RegulatoryLabel, pk=request.POST.get("pk"), tenant=tenant)
             if label.applied_units.exists():
-                messages.error(request, "Pita sudah dipasang — tidak bisa dihapus.")
+                messages.error(request, "Pita sudah dipasang — tidak bisa diarsipkan.")
             else:
-                seri = label.seri_label
-                label.delete()
-                messages.success(request, f"Pita {seri} dihapus.")
-            return redirect("mes_packing")
+                archive_record(
+                    request,
+                    "regulatory_label",
+                    label,
+                    success_msg=f"Pita {label.seri_label} diarsipkan.",
+                )
+            return _redirect_tab("mes_packing", "labels")
 
     if request.GET.get("edit_label"):
         label = get_object_or_404(RegulatoryLabel, pk=request.GET["edit_label"], tenant=tenant)
@@ -277,6 +341,7 @@ def mes_packing(request):
             label_form=label_form,
             label_edit_form=label_edit_form,
             filters={"q": search, "sku": sku_id, "label_status": label_status},
+            active_tab=_packing_active_tab(request, label_edit_form=label_edit_form, label_form=label_form),
         ),
     )
 
@@ -424,50 +489,54 @@ def outbound_so(request):
         if action == "create":
             form = SalesOrderForm(request.POST, tenant=tenant)
             if form.is_valid():
-                so = form.save(commit=False)
-                so.tenant = tenant
-                so.save()
+                so = save_create(request, "sales_order", form, tenant=tenant)
                 messages.success(request, f"SO {so.so_no} dibuat.")
-                return redirect("outbound_so")
+                return _redirect_tab("outbound_so", "so")
             messages.error(request, "Gagal membuat SO.")
         elif action == "update":
             so = get_object_or_404(SalesOrder, pk=request.POST.get("pk"), tenant=tenant)
             edit_form = SalesOrderForm(request.POST, instance=so, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "sales_order", so, edit_form)
                 messages.success(request, f"SO {so.so_no} diperbarui.")
-                return redirect("outbound_so")
+                return _redirect_tab("outbound_so", "so")
             form = SalesOrderForm(tenant=tenant)
         elif action == "delete":
             so = get_object_or_404(SalesOrder, pk=request.POST.get("pk"), tenant=tenant)
-            so_no = so.so_no
-            so.delete()
-            messages.success(request, f"SO {so_no} dihapus.")
-            return redirect("outbound_so")
+            archive_record(request, "sales_order", so, success_msg=f"SO {so.so_no} diarsipkan.")
+            return _redirect_tab("outbound_so", "so")
         elif action == "create_do":
             do_form = DeliveryOrderForm(
                 request.POST,
                 tenant=tenant,
             )
             if do_form.is_valid():
+                require_crud(request.user, "delivery_order", "create")
                 do = do_form.save(commit=False)
                 do.tenant = tenant
                 do.save()
+                from apps.audit.services import audit_create
+
+                audit_create(request, "delivery_order", do, tenant=tenant)
                 if do.status != DeliveryOrder.Status.DRAFT:
                     ok, err = allocate_delivery_order(do)
                     if not ok:
-                        do.delete()
+                        archive_record(request, "delivery_order", do)
                         messages.error(request, err)
-                        return redirect("outbound_so")
+                        return _redirect_tab("outbound_so", "do")
                 messages.success(request, f"DO {do.do_no} dibuat.")
-                return redirect("outbound_so")
+                return _redirect_tab("outbound_so", "do")
             messages.error(request, "Gagal membuat DO. Periksa form.")
         elif action == "update_do":
             do = get_object_or_404(DeliveryOrder, pk=request.POST.get("pk"), tenant=tenant)
+            if do.status == DeliveryOrder.Status.SHIPPED:
+                messages.error(request, "DO sudah SHIPPED — tidak bisa diubah.")
+                return _redirect_tab("outbound_so", "do")
             do_edit_form = DeliveryOrderForm(request.POST, instance=do, tenant=tenant)
             if do_edit_form.is_valid():
                 prev_status = do.status
-                do = do_edit_form.save()
+                save_update(request, "delivery_order", do, do_edit_form)
+                do.refresh_from_db()
                 if do.status != prev_status:
                     if do.status != DeliveryOrder.Status.DRAFT and do.lines.count() == 0:
                         ok, err = allocate_delivery_order(do)
@@ -475,23 +544,24 @@ def outbound_so(request):
                             do.status = prev_status
                             do.save(update_fields=["status"])
                             messages.error(request, err)
-                            return redirect("outbound_so")
+                            return _redirect_tab("outbound_so", "do")
                     else:
                         sync_do_line_statuses(do)
                 messages.success(request, f"DO {do.do_no} diperbarui.")
-                return redirect("outbound_so")
+                return _redirect_tab("outbound_so", "do")
             do_form = DeliveryOrderForm(tenant=tenant)
             messages.error(request, "Gagal memperbarui DO.")
         elif action == "delete_do":
             do = get_object_or_404(DeliveryOrder, pk=request.POST.get("pk"), tenant=tenant)
-            do_no = do.do_no
+            if do.status == DeliveryOrder.Status.SHIPPED:
+                messages.error(request, "DO sudah SHIPPED — tidak bisa diarsipkan.")
+                return _redirect_tab("outbound_so", "do")
             ok, err = release_delivery_order_units(do)
             if not ok:
                 messages.error(request, err)
-                return redirect("outbound_so")
-            do.delete()
-            messages.success(request, f"DO {do_no} dihapus.")
-            return redirect("outbound_so")
+                return _redirect_tab("outbound_so", "do")
+            archive_record(request, "delivery_order", do, success_msg=f"DO {do.do_no} diarsipkan.")
+            return _redirect_tab("outbound_so", "do")
 
     if request.GET.get("edit"):
         so = get_object_or_404(SalesOrder, pk=request.GET["edit"], tenant=tenant)
@@ -530,6 +600,7 @@ def outbound_so(request):
             do_page=do_page,
             delivery_orders=do_page.object_list,
             filters={"q": so_search, "so_status": so_status, "do_status": do_status, "dq": request.GET.get("dq", "")},
+            active_tab=_outbound_active_tab(request, do_edit_form=do_edit_form, do_form=do_form),
         ),
     )
 
@@ -628,9 +699,7 @@ def admin_sku(request):
         if action == "create":
             form = ProductSKUForm(request.POST, tenant=tenant)
             if form.is_valid():
-                sku = form.save(commit=False)
-                sku.tenant = tenant
-                sku.save()
+                sku = save_create(request, "product_sku", form, tenant=tenant)
                 messages.success(request, f"SKU {sku.code} berhasil ditambahkan.")
                 return redirect("admin_sku")
             messages.error(request, "Gagal menambah SKU. Periksa form.")
@@ -638,22 +707,19 @@ def admin_sku(request):
             edit_obj = get_object_or_404(ProductSKU, pk=request.POST.get("pk"), tenant=tenant)
             edit_form = ProductSKUForm(request.POST, instance=edit_obj, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "product_sku", edit_obj, edit_form)
                 messages.success(request, f"SKU {edit_obj.code} diperbarui.")
                 return redirect("admin_sku")
             form = ProductSKUForm(tenant=tenant)
             messages.error(request, "Gagal memperbarui SKU.")
         elif action == "delete":
             sku = get_object_or_404(ProductSKU, pk=request.POST.get("pk"), tenant=tenant)
-            code = sku.code
-            try:
-                sku.delete()
-                messages.success(request, f"SKU {code} dihapus.")
-            except ProtectedError:
-                messages.error(
-                    request,
-                    f"SKU {code} tidak bisa dihapus karena sudah dipakai di batch produksi atau pesanan. Nonaktifkan saja.",
-                )
+            archive_record(
+                request,
+                "product_sku",
+                sku,
+                success_msg=f"SKU {sku.code} diarsipkan. Nonaktifkan jika masih dipakai di transaksi aktif.",
+            )
             return redirect("admin_sku")
 
     if request.GET.get("edit"):
@@ -686,35 +752,53 @@ def admin_sku(request):
 
 
 @role_required(*ADMIN_ROLES)
+def admin_modul(request):
+    """Pengaturan modul & kebijakan cabang — halaman terpisah, lebih ringkas."""
+    tenant = get_request_tenant(request)
+    module_form = TenantFeatureForm(tenant)
+    policy_form = TenantPolicyForm(instance=tenant)
+
+    if request.method == "POST":
+        require_crud(request.user, "tenant_module", "update")
+        module_form = TenantFeatureForm(tenant, request.POST)
+        policy_form = TenantPolicyForm(request.POST, instance=tenant)
+        mod_ok = module_form.is_valid()
+        pol_ok = policy_form.is_valid()
+        if mod_ok and pol_ok:
+            before = snapshot_model(tenant)
+            module_form.save(tenant)
+            policy_form.save()
+            tenant.refresh_from_db()
+            audit_update(request, "tenant_module", tenant, before, tenant=tenant)
+            messages.success(request, "Pengaturan modul cabang disimpan.")
+            return redirect("admin_modul")
+        messages.error(request, "Gagal menyimpan. Periksa isian form.")
+
+    return render(
+        request,
+        "dashboard/admin_modul.html",
+        _ctx(
+            request,
+            tenant=tenant,
+            module_form=module_form,
+            policy_form=policy_form,
+        ),
+    )
+
+
+@role_required(*ADMIN_ROLES)
 def admin_lokasi(request):
     tenant = get_request_tenant(request)
     form = LocationForm(tenant=tenant)
-    module_form = TenantFeatureForm(tenant)
-    policy_form = TenantPolicyForm(instance=tenant)
     edit_form = None
+    edit_obj = None
 
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "modules":
-            module_form = TenantFeatureForm(tenant, request.POST)
-            if module_form.is_valid():
-                module_form.save(tenant)
-                messages.success(request, "Pengaturan modul cabang disimpan.")
-                return redirect("admin_lokasi")
-            messages.error(request, "Gagal menyimpan pengaturan modul.")
-        elif action == "policy":
-            policy_form = TenantPolicyForm(request.POST, instance=tenant)
-            if policy_form.is_valid():
-                policy_form.save()
-                messages.success(request, "Kebijakan gudang disimpan.")
-                return redirect("admin_lokasi")
-            messages.error(request, "Gagal menyimpan kebijakan.")
-        elif action == "create":
+        if action == "create":
             form = LocationForm(request.POST, tenant=tenant)
             if form.is_valid():
-                loc = form.save(commit=False)
-                loc.tenant = tenant
-                loc.save()
+                loc = save_create(request, "location", form, tenant=tenant)
                 messages.success(request, f"Lokasi {loc.code} ditambahkan.")
                 return redirect("admin_lokasi")
             messages.error(request, "Gagal menambah lokasi.")
@@ -722,20 +806,18 @@ def admin_lokasi(request):
             loc = get_object_or_404(Location, pk=request.POST.get("pk"), tenant=tenant)
             edit_form = LocationForm(request.POST, instance=loc, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "location", loc, edit_form)
                 messages.success(request, f"Lokasi {loc.code} diperbarui.")
                 return redirect("admin_lokasi")
             form = LocationForm(tenant=tenant)
         elif action == "delete":
             loc = get_object_or_404(Location, pk=request.POST.get("pk"), tenant=tenant)
-            code = loc.code
-            loc.delete()
-            messages.success(request, f"Lokasi {code} dihapus.")
+            archive_record(request, "location", loc, success_msg=f"Lokasi {loc.code} diarsipkan.")
             return redirect("admin_lokasi")
 
     if request.GET.get("edit"):
-        loc = get_object_or_404(Location, pk=request.GET["edit"], tenant=tenant)
-        edit_form = LocationForm(instance=loc, tenant=tenant)
+        edit_obj = get_object_or_404(Location, pk=request.GET["edit"], tenant=tenant)
+        edit_form = LocationForm(instance=edit_obj, tenant=tenant)
 
     qs = Location.objects.filter(tenant=tenant).select_related("warehouse")
     search = request.GET.get("q", "").strip()
@@ -752,11 +834,10 @@ def admin_lokasi(request):
             request,
             form=form,
             edit_form=edit_form,
+            edit_obj=edit_obj,
             page_obj=page_obj,
             locations=page_obj.object_list,
             tenant=tenant,
-            module_form=module_form,
-            policy_form=policy_form,
             filters={"q": search, "zone": zone},
         ),
     )
@@ -774,9 +855,7 @@ def admin_customer(request):
         if action == "create":
             form = CustomerForm(request.POST, tenant=tenant)
             if form.is_valid():
-                customer = form.save(commit=False)
-                customer.tenant = tenant
-                customer.save()
+                customer = save_create(request, "customer", form, tenant=tenant)
                 messages.success(request, f"Customer {customer.code} ditambahkan.")
                 return redirect("admin_customer")
             messages.error(request, "Gagal menambah customer.")
@@ -784,18 +863,13 @@ def admin_customer(request):
             edit_obj = get_object_or_404(Customer, pk=request.POST.get("pk"), tenant=tenant)
             edit_form = CustomerForm(request.POST, instance=edit_obj, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "customer", edit_obj, edit_form)
                 messages.success(request, f"Customer {edit_obj.code} diperbarui.")
                 return redirect("admin_customer")
             form = CustomerForm(tenant=tenant)
         elif action == "delete":
             customer = get_object_or_404(Customer, pk=request.POST.get("pk"), tenant=tenant)
-            code = customer.code
-            try:
-                customer.delete()
-                messages.success(request, f"Customer {code} dihapus.")
-            except ProtectedError:
-                messages.error(request, f"Customer {code} dipakai di SO — tidak bisa dihapus.")
+            archive_record(request, "customer", customer, success_msg=f"Customer {customer.code} diarsipkan.")
             return redirect("admin_customer")
 
     if request.GET.get("edit"):
@@ -834,9 +908,7 @@ def admin_warehouse(request):
         if action == "create":
             form = WarehouseForm(request.POST, tenant=tenant)
             if form.is_valid():
-                wh = form.save(commit=False)
-                wh.tenant = tenant
-                wh.save()
+                wh = save_create(request, "warehouse", form, tenant=tenant)
                 messages.success(request, f"Gudang {wh.code} ditambahkan.")
                 return redirect("admin_warehouse")
             messages.error(request, "Gagal menambah gudang.")
@@ -844,18 +916,13 @@ def admin_warehouse(request):
             edit_obj = get_object_or_404(Warehouse, pk=request.POST.get("pk"), tenant=tenant)
             edit_form = WarehouseForm(request.POST, instance=edit_obj, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "warehouse", edit_obj, edit_form)
                 messages.success(request, f"Gudang {edit_obj.code} diperbarui.")
                 return redirect("admin_warehouse")
             form = WarehouseForm(tenant=tenant)
         elif action == "delete":
             wh = get_object_or_404(Warehouse, pk=request.POST.get("pk"), tenant=tenant)
-            code = wh.code
-            try:
-                wh.delete()
-                messages.success(request, f"Gudang {code} dihapus.")
-            except ProtectedError:
-                messages.error(request, f"Gudang {code} punya lokasi — hapus lokasi terlebih dahulu.")
+            archive_record(request, "warehouse", wh, success_msg=f"Gudang {wh.code} diarsipkan.")
             return redirect("admin_warehouse")
 
     if request.GET.get("edit"):
@@ -897,10 +964,14 @@ def admin_supplier(request):
         if action == "create":
             form = SupplierForm(request.POST, tenant=tenant)
             if form.is_valid():
+                require_crud(request.user, "supplier", "create")
                 supplier = form.save(commit=False)
                 supplier.tenant = tenant
                 supplier.source_type = Supplier.SourceType.EXTERNAL
                 supplier.save()
+                from apps.audit.services import audit_create
+
+                audit_create(request, "supplier", supplier, tenant=tenant)
                 messages.success(request, f"Supplier {supplier.code} ditambahkan.")
                 return redirect("admin_supplier")
             messages.error(request, "Gagal menambah supplier.")
@@ -911,21 +982,16 @@ def admin_supplier(request):
                 return redirect("admin_supplier")
             edit_form = SupplierForm(request.POST, instance=edit_obj, tenant=tenant)
             if edit_form.is_valid():
-                edit_form.save()
+                save_update(request, "supplier", edit_obj, edit_form)
                 messages.success(request, f"Supplier {edit_obj.code} diperbarui.")
                 return redirect("admin_supplier")
             form = SupplierForm(tenant=tenant)
         elif action == "delete":
             supplier = get_object_or_404(Supplier, pk=request.POST.get("pk"), tenant=tenant)
             if supplier.source_type == Supplier.SourceType.OWNER:
-                messages.error(request, "Supplier owner tidak bisa dihapus — ubah di Delegasi.")
+                messages.error(request, "Supplier owner tidak bisa diarsipkan — ubah di Delegasi.")
                 return redirect("admin_supplier")
-            code = supplier.code
-            try:
-                supplier.delete()
-                messages.success(request, f"Supplier {code} dihapus.")
-            except ProtectedError:
-                messages.error(request, f"Supplier {code} masih dipakai — tidak bisa dihapus.")
+            archive_record(request, "supplier", supplier, success_msg=f"Supplier {supplier.code} diarsipkan.")
             return redirect("admin_supplier")
 
     if request.GET.get("edit"):

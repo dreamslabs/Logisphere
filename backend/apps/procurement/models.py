@@ -1,7 +1,17 @@
 from django.db import models
 
+from apps.audit.mixins import SoftDeleteMixin
 
-class RawMaterial(models.Model):
+
+def _alive_unique(fields, name):
+    return models.UniqueConstraint(
+        fields=fields,
+        condition=models.Q(is_deleted=False),
+        name=name,
+    )
+
+
+class RawMaterial(SoftDeleteMixin, models.Model):
     class Unit(models.TextChoices):
         KG = "KG", "Kilogram"
         LOT = "LOT", "Lot"
@@ -15,14 +25,16 @@ class RawMaterial(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ("tenant", "code")
         ordering = ["code"]
+        constraints = [
+            _alive_unique(["tenant", "code"], "rm_tenant_code_alive_uniq"),
+        ]
 
     def __str__(self):
         return f"{self.code} · {self.name}"
 
 
-class MaterialRequest(models.Model):
+class MaterialRequest(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         SUBMITTED = "SUBMITTED", "Diajukan"
@@ -51,8 +63,10 @@ class MaterialRequest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("tenant", "request_no")
         ordering = ["-created_at"]
+        constraints = [
+            _alive_unique(["tenant", "request_no"], "mr_tenant_no_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.request_no
@@ -70,7 +84,7 @@ class MaterialRequestLine(models.Model):
         return f"{self.request.request_no} · {self.material.code}"
 
 
-class PurchaseOrder(models.Model):
+class PurchaseOrder(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         SUBMITTED = "SUBMITTED", "Diajukan"
@@ -101,8 +115,10 @@ class PurchaseOrder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("tenant", "po_no")
         ordering = ["-created_at"]
+        constraints = [
+            _alive_unique(["tenant", "po_no"], "po_tenant_no_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.po_no

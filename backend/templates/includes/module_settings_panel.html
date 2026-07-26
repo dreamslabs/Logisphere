@@ -1,0 +1,29 @@
+{% for group in module_form.module_groups %}
+<article class="mod-card" data-mod-group="{{ group.key }}">
+  <header class="mod-card-hd">
+    <span class="mod-card-icon" aria-hidden="true">{{ group.icon }}</span>
+    <div class="mod-card-title">
+      <strong>{{ group.label }}</strong>
+      {% if group.help %}<small class="muted">{{ group.help }}</small>{% endif %}
+    </div>
+    <label class="switch" for="{{ group.group_field.id_for_label }}">
+      {{ group.group_field }}
+      <span class="switch-slider" aria-hidden="true"></span>
+      <span class="switch-state" data-switch-state></span>
+    </label>
+  </header>
+  {% if group.feature_fields %}
+  <div class="mod-card-body" data-mod-features>
+    <p class="mod-sub-hint">Sub-fitur <span class="muted">(opsional — matikan yang tidak dipakai)</span></p>
+    <div class="mod-chip-grid">
+      {% for field in group.feature_fields %}
+      <label class="mod-chip" for="{{ field.id_for_label }}" title="{{ field.help_text }}">
+        {{ field }}
+        <span>{{ field.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</article>
+{% endfor %}

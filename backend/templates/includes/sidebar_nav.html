@@ -179,6 +179,7 @@
     <a class="nav-link {% if request.resolver_match.url_name == 'admin_warehouse' %}active{% endif %}" href="{% url 'admin_warehouse' %}" title="Master Gudang"><span class="nav-icon">▣</span><span class="nav-text">Gudang</span></a>
     <a class="nav-link {% if request.resolver_match.url_name == 'admin_supplier' %}active{% endif %}" href="{% url 'admin_supplier' %}" title="Master Supplier"><span class="nav-icon">⊞</span><span class="nav-text">Supplier</span></a>
     <a class="nav-link {% if request.resolver_match.url_name == 'admin_lokasi' %}active{% endif %}" href="{% url 'admin_lokasi' %}" title="Master Lokasi"><span class="nav-icon">⚙</span><span class="nav-text">Master Lokasi</span></a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_modul' %}active{% endif %}" href="{% url 'admin_modul' %}" title="Pengaturan modul"><span class="nav-icon">◧</span><span class="nav-text">Pengaturan modul</span></a>
   </div>
 </div>
 {% endif %}

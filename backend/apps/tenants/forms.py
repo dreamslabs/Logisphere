@@ -40,6 +40,20 @@ def _toggle_checkbox(label, help_text="", initial=True):
     )
 
 
+GROUP_ICONS = {
+    "mes": "✓",
+    "wms": "⇢",
+    "policy": "⚙",
+    "outbound": "≡",
+    "finance": "Rp",
+    "owner_tools": "🏢",
+    "procurement": "⊞",
+    "inbound_rm": "↓",
+    "label_inbound": "▣",
+    "material_issue": "⇢",
+}
+
+
 class TenantFeatureForm(forms.Form):
     """Form toggle modul (grup) dan sub-fitur per cabang."""
 
@@ -52,7 +66,7 @@ class TenantFeatureForm(forms.Form):
             group_field_name = f"grp_{group['key']}"
             group_initial = group_module_field_enabled(tenant, group)
             self.fields[group_field_name] = _toggle_checkbox(
-                f"Aktifkan {group['label']}",
+                group["label"],
                 group.get("help", ""),
                 initial=group_initial,
             )
@@ -70,6 +84,7 @@ class TenantFeatureForm(forms.Form):
             self.module_groups.append(
                 {
                     "key": group["key"],
+                    "icon": GROUP_ICONS.get(group["key"], "•"),
                     "label": group["label"],
                     "help": group.get("help", ""),
                     "group_field": self[group_field_name],

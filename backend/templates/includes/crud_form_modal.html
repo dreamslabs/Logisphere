@@ -1,0 +1,48 @@
+{% comment %}
+  modal_id, form, edit_form, edit_obj, list_url, entity_label (e.g. "customer")
+  Optional: toggle_fields — list of field names rendered as toggle-row
+  Optional: full_width_fields — list of field names with field-full class
+{% endcomment %}
+<div class="form-modal" id="{{ modal_id }}" hidden role="dialog" aria-modal="true" aria-labelledby="{{ modal_id }}-title"{% if edit_form or form.errors %} data-form-modal-auto-open{% endif %}>
+  <div class="form-modal-backdrop" data-form-modal-close></div>
+  <div class="form-modal-dialog">
+    <div class="form-modal-hd">
+      <h2 id="{{ modal_id }}-title">{% if edit_form %}Edit{% else %}Tambah{% endif %} {{ entity_label }}</h2>
+      <button type="button" class="form-modal-close" data-form-modal-close aria-label="Tutup">×</button>
+    </div>
+    <form method="post" class="form-modal-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if edit_form %}update{% else %}create{% endif %}" />
+      {% if edit_form %}
+      <input type="hidden" name="pk" value="{{ edit_obj.pk|default:edit_form.instance.pk }}" />
+      {% endif %}
+      <div class="form-modal-bd">
+        <div class="form-modal-grid">
+        {% with f=edit_form|default:form %}
+        {% for field in f %}
+        <div class="field{% if field.name in full_width_fields %} field-full{% endif %}">
+          {% if field.name in toggle_fields %}
+          <label class="toggle-row">
+            {{ field }}
+            <span><strong>{{ field.label }}</strong>{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}</span>
+          </label>
+          {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+          {% endif %}
+          {% if field.errors %}<small class="field-error">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
+        {% endfor %}
+        {% endwith %}
+        </div>
+      </div>
+      <div class="form-modal-ft">
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">{% if edit_form %}Simpan perubahan{% else %}Simpan{% endif %}</button>
+          {% if edit_form %}<a class="btn btn-ghost" href="{{ list_url }}">Batal</a>{% else %}<button class="btn btn-ghost" type="button" data-form-modal-close>Batal</button>{% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

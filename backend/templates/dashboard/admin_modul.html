@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Pengaturan Modul — Logisphere{% endblock %}
+{% block page_title %}Pengaturan modul cabang{% endblock %}
+{% block page_sub %}{{ tenant.name }} · {{ tenant.slug }}{% endblock %}
+
+{% block content %}
+{% include "includes/master_nav.html" with active="modul" %}
+
+<section class="card module-settings-page">
+  <div class="card-hd module-settings-page-hd">
+    <div>
+      <h2>Fitur yang dipakai cabang ini</h2>
+      <p class="muted form-section-hint">Matikan modul atau sub-fitur yang tidak relevan. Perubahan hanya untuk cabang <strong>{{ tenant.slug }}</strong>.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'admin_lokasi' %}">Master lokasi</a>
+  </div>
+  <div class="card-bd">
+    <form method="post" class="module-settings-form" data-module-settings-form>
+      {% csrf_token %}
+
+      <div class="module-presets" data-module-presets>
+        <span class="module-presets-label">Paket cepat</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="full">Semua aktif</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="production">Produksi + gudang</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="warehouse">Gudang + kirim</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="minimal">Minimal (tanpa supply)</button>
+      </div>
+
+      <div class="module-settings-grid">
+        {% include "includes/module_settings_panel.html" with module_form=module_form %}
+      </div>
+
+      <hr class="divider" />
+      <h3 class="form-section-title">Kebijakan gudang</h3>
+      <p class="muted form-section-hint">Aturan FIFO, putaway, dan rasio packing — bisa disesuaikan per cabang.</p>
+      <div class="policy-fields-grid">
+        {% for field in policy_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+      </div>
+
+      <div class="form-actions flex module-settings-actions">
+        <button class="btn btn-lime" type="submit">Simpan pengaturan</button>
+        <a class="btn btn-ghost" href="{% url 'dashboard' %}">Kembali</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{% static 'js/module-settings.js' %}"></script>
+{% endblock %}

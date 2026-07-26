@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.tenants",
     "apps.operations",
     "apps.billing",
+    "apps.audit",
 ] + SUPPLY_CHAIN_APPS
 
 MIDDLEWARE = [

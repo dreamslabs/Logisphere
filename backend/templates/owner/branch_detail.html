@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
 {% block title %}{{ tenant.name }} — Cabang{% endblock %}
 {% block page_title %}Kelola · {{ tenant.name }}{% endblock %}
-{% block page_sub %}Edit profil cabang · modul di Master Lokasi{% endblock %}
+{% block page_sub %}Edit profil cabang · modul & lokasi{% endblock %}
 
 {% block content %}
 <div class="grid grid-3 mb-1">
@@ -40,6 +40,7 @@
       <p class="muted">Setelah cabang dibuat, kelola lokasi, user, dan operasi harian dari menu modul MES/WMS.</p>
       <div class="form-actions flex" style="margin-top:1rem">
         <a class="btn btn-sm" href="{% url 'admin_sku' %}">Master SKU</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'admin_modul' %}">Pengaturan modul</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'admin_lokasi' %}">Master Lokasi</a>
       </div>
       {% if current_tenant.pk != tenant.pk %}

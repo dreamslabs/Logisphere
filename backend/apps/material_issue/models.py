@@ -1,7 +1,17 @@
 from django.db import models
 
+from apps.audit.mixins import SoftDeleteMixin
 
-class MaterialIssue(models.Model):
+
+def _alive_unique(fields, name):
+    return models.UniqueConstraint(
+        fields=fields,
+        condition=models.Q(is_deleted=False),
+        name=name,
+    )
+
+
+class MaterialIssue(SoftDeleteMixin, models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         POSTED = "POSTED", "Posted"
@@ -24,8 +34,10 @@ class MaterialIssue(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("tenant", "issue_no")
         ordering = ["-created_at"]
+        constraints = [
+            _alive_unique(["tenant", "issue_no"], "mi_tenant_no_alive_uniq"),
+        ]
 
     def __str__(self):
         return self.issue_no
