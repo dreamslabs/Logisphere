@@ -3,27 +3,25 @@
 from django.db import transaction
 from django.utils import timezone
 
-from .models import DeliveryOrder, DeliveryOrderLine, PackagingUnit, SalesOrder
+from .models import DeliveryOrder, DeliveryOrderLine, PackagingUnit
 from .notifications import notify_low_stock
 from .policy import order_available_units, tenant_requires_putaway
+from .warehouse_utils import unit_belongs_to_warehouse
 
 
-def count_available_bals(tenant, sku):
-    return PackagingUnit.objects.filter(
-        tenant=tenant,
-        sku=sku,
-        unit_level=PackagingUnit.Level.BAL,
-        status=PackagingUnit.Status.AVAILABLE,
-    ).count()
+def count_available_bals(tenant, sku, warehouse=None):
+    return _available_units_queryset(tenant, sku, warehouse).count()
 
 
-def _available_units_queryset(tenant, sku):
+def _available_units_queryset(tenant, sku, warehouse):
     qs = PackagingUnit.objects.filter(
         tenant=tenant,
         sku=sku,
         unit_level=PackagingUnit.Level.BAL,
         status=PackagingUnit.Status.AVAILABLE,
     ).exclude(status=PackagingUnit.Status.QUARANTINE)
+    if warehouse is not None:
+        qs = qs.filter(location__warehouse=warehouse)
     if tenant_requires_putaway(tenant):
         qs = qs.filter(location__isnull=False)
     return order_available_units(qs, tenant)
@@ -31,22 +29,24 @@ def _available_units_queryset(tenant, sku):
 
 @transaction.atomic
 def allocate_delivery_order(do):
-    """Alokasi bal AVAILABLE ke DO hingga qty terpenuhi."""
+    """Alokasi bal AVAILABLE ke DO hingga qty terpenuhi — hanya dari gudang DO."""
     tenant = do.tenant
     so = do.sales_order
+    warehouse = do.warehouse
     needed = do.qty - do.lines.count()
     if needed <= 0:
         sync_do_line_statuses(do)
         return True, None
 
-    units = list(_available_units_queryset(tenant, so.sku)[:needed])
+    units = list(_available_units_queryset(tenant, so.sku, warehouse)[:needed])
     if len(units) < needed:
         extra = ""
         if tenant_requires_putaway(tenant):
             extra = " (putaway/lokasi wajib aktif)"
+        wh_label = warehouse.code if warehouse else "?"
         notify_low_stock(tenant, so.sku.code, len(units))
         return False, (
-            f"Stok AVAILABLE tidak cukup untuk SKU {so.sku.code}. "
+            f"Stok AVAILABLE di gudang {wh_label} tidak cukup untuk SKU {so.sku.code}. "
             f"Butuh {needed} bal, tersedia {len(units)}{extra}."
         )
 
@@ -159,6 +159,8 @@ def scan_pick_line(do, tenant, qr_code):
     if line.pick_status == "PICKED":
         return False, "Bal sudah di-pick."
     unit = line.unit
+    if do.warehouse_id and not unit_belongs_to_warehouse(unit, do.warehouse):
+        return False, f"Bal tidak berada di gudang {do.warehouse.code}."
     if unit.status == PackagingUnit.Status.QUARANTINE:
         return False, "Unit dalam karantina — tidak bisa di-pick."
     if unit.status not in (
@@ -197,6 +199,8 @@ def scan_load_line(do, tenant, qr_code):
     if line.load_status == "LOADED":
         return False, "Bal sudah di-load."
     unit = line.unit
+    if do.warehouse_id and not unit_belongs_to_warehouse(unit, do.warehouse):
+        return False, f"Bal tidak berada di gudang {do.warehouse.code}."
     if unit.status != PackagingUnit.Status.PICKED:
         return False, f"Unit harus PICKED (sekarang {unit.get_status_display()})."
 

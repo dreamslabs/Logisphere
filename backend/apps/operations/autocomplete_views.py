@@ -66,12 +66,13 @@ def lookup(request, kind: str):
         items = []
         for so in qs.order_by("-id")[:limit]:
             remaining = max(so.qty_ordered - so.qty_shipped, 0)
+            wh_code = so.warehouse.code if so.warehouse_id else "?"
             items.append(
                 {
                     "id": so.pk,
-                    "label": f"{so.so_no} · {so.customer.name} · {so.sku.code} (sisa {remaining})",
+                    "label": f"{so.so_no} · {so.customer.name} · {so.sku.code} · {wh_code} (sisa {remaining})",
                     "value": so.so_no,
-                    "meta": {"qty_remaining": remaining},
+                    "meta": {"qty_remaining": remaining, "warehouse_id": so.warehouse_id},
                 }
             )
         return _results(items)
@@ -120,6 +121,9 @@ def lookup(request, kind: str):
         return _results(items)
 
     if kind == "putaway_location":
+        from .warehouse_utils import get_request_warehouse
+
+        warehouse = get_request_warehouse(request, tenant)
         qr = (request.GET.get("qr") or "").strip()
         if qr:
             task = (
@@ -144,6 +148,8 @@ def lookup(request, kind: str):
                     ]
                 )
         qs = Location.objects.filter(tenant=tenant, zone_type=Location.ZoneType.FG)
+        if warehouse:
+            qs = qs.filter(warehouse=warehouse)
         if q:
             qs = qs.filter(code__icontains=q)
         items = [

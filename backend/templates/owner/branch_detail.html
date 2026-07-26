@@ -55,4 +55,28 @@
     </div>
   </section>
 </div>
+
+{% if warehouse_rows %}
+<section class="card mb-1">
+  <div class="card-hd"><h2>Ringkasan per gudang FG</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>Gudang</th><th>Bal available</th><th>Pending inbound</th><th>Received</th><th>DO aktif</th></tr></thead>
+        <tbody>
+          {% for row in warehouse_rows %}
+          <tr>
+            <td data-label="Gudang"><strong>{{ row.warehouse.code }}</strong> · {{ row.warehouse.name }}</td>
+            <td data-label="Available">{{ row.available|intdot }}</td>
+            <td data-label="Pending">{{ row.pending_receipt|intdot }}</td>
+            <td data-label="Received">{{ row.received|intdot }}</td>
+            <td data-label="DO aktif">{{ row.open_do|intdot }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

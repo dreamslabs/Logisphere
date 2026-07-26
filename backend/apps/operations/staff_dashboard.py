@@ -272,6 +272,8 @@ def _build_tenant_admin(tenant, now):
     mes = _build_mes_qc(tenant, now)
     wms = _build_wms(tenant, now)
     outbound = _build_outbound(tenant, now)
+    from apps.operations.warehouse_utils import fg_warehouse_stock_rows
+
     return {
         "dashboard_type": "tenant_admin",
         "page_sub": f"Operasional pabrik · {tenant.name}",
@@ -294,6 +296,7 @@ def _build_tenant_admin(tenant, now):
             {"label": "Inbound terbuka", "value": wms["kpis"][2]["value"]},
             {"label": "SO terbuka", "value": outbound["kpis"][0]["value"]},
         ],
+        "warehouse_rows": fg_warehouse_stock_rows(tenant),
     }
 
 

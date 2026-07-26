@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="Logisphere">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0a3f37"/>
+      <stop offset="1" stop-color="#0f6b5c"/>
+    </linearGradient>
+    <linearGradient id="g" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f6b5c"/>
+      <stop offset="1" stop-color="#0a3f37"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="1080" cy="120" r="220" fill="#c8e36a" opacity="0.08"/>
+  <circle cx="200" cy="520" r="180" fill="#c8e36a" opacity="0.06"/>
+  <g transform="translate(120 168) scale(2.2)">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="#062e28"/>
+    <rect x="7" y="7" width="50" height="50" rx="11" fill="url(#g)"/>
+    <path d="M32 10.5a21.5 21.5 0 0 1 15.2 36.7" fill="none" stroke="#c8e36a" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M16.8 42.2A21.5 21.5 0 0 1 32 10.5" fill="none" stroke="#c8e36a" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>
+    <circle cx="18.2" cy="40.8" r="2.8" fill="#c8e36a"/>
+    <circle cx="47.5" cy="20.2" r="2.8" fill="#c8e36a"/>
+    <circle cx="45.8" cy="45.5" r="2.8" fill="#c8e36a"/>
+    <path d="M20 17h10.2v26.5H44V51H20V17z" fill="#f4f7f5"/>
+    <rect x="39.5" y="43.5" width="4.5" height="7.5" fill="#c8e36a"/>
+  </g>
+  <text x="320" y="300" font-family="system-ui, Segoe UI, sans-serif" font-size="72" font-weight="700" fill="#f4f7f5">Logisphere</text>
+  <text x="322" y="360" font-family="system-ui, Segoe UI, sans-serif" font-size="28" font-weight="500" fill="#c8e36a">Platform MES + WMS multi-tenant</text>
+  <text x="322" y="410" font-family="system-ui, Segoe UI, sans-serif" font-size="20" fill="#d8ece6">Produksi · Gudang FG · Outbound · Audit</text>
+</svg>

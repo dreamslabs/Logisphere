@@ -149,6 +149,39 @@
           {% else %}
           <span class="chip">platform</span>
           {% endif %}
+          {% if current_tenant and accessible_fg_warehouses %}
+          {% if can_filter_warehouse or can_switch_warehouse %}
+          <form method="post" action="{% url 'switch_warehouse' %}" class="tenant-switcher warehouse-switcher" data-warehouse-switcher>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <input type="hidden" name="warehouse_id" value="{% if current_warehouse %}{{ current_warehouse.pk }}{% endif %}" data-warehouse-switcher-input />
+            <button type="button" class="tenant-switcher-trigger" aria-expanded="false" aria-haspopup="listbox" aria-label="{% if can_filter_warehouse %}Filter gudang FG{% else %}Pilih gudang FG aktif{% endif %}">
+              <span class="tenant-switcher-copy">
+                <span class="tenant-switcher-kicker">{% if can_filter_warehouse %}Gudang FG{% else %}Gudang FG aktif{% endif %}</span>
+                <strong class="tenant-switcher-name">{% if warehouse_viewing_all %}Semua gudang{% elif current_warehouse %}{{ current_warehouse.name }}{% else %}Pilih gudang{% endif %}</strong>
+                <span class="tenant-switcher-slug">{% if warehouse_viewing_all %}lintas gudang{% elif current_warehouse %}{{ current_warehouse.code }}{% else %}—{% endif %}</span>
+              </span>
+              <span class="tenant-switcher-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="tenant-switcher-menu" hidden role="listbox" aria-label="Daftar gudang FG">
+              {% if can_filter_warehouse %}
+              <button type="button" class="tenant-switcher-option{% if warehouse_viewing_all %} is-active{% endif %}" data-warehouse-id="" role="option" aria-selected="{% if warehouse_viewing_all %}true{% else %}false{% endif %}">
+                <strong>Semua gudang</strong>
+                <small>lintas gudang cabang</small>
+              </button>
+              {% endif %}
+              {% for wh in accessible_fg_warehouses %}
+              <button type="button" class="tenant-switcher-option{% if current_warehouse.pk == wh.pk %} is-active{% endif %}" data-warehouse-id="{{ wh.pk }}" role="option" aria-selected="{% if current_warehouse.pk == wh.pk %}true{% else %}false{% endif %}">
+                <strong>{{ wh.name }}</strong>
+                <small>{{ wh.code }}</small>
+              </button>
+              {% endfor %}
+            </div>
+          </form>
+          {% elif current_warehouse %}
+          <span class="chip">Gudang: {{ current_warehouse.code }}</span>
+          {% endif %}
+          {% endif %}
           <div class="profile-menu" data-profile-menu>
             <button type="button" class="profile-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="profile-dropdown">
               <span class="profile-name">{{ user.username }}</span>
@@ -181,74 +214,12 @@
   <script src="{% static 'js/help-chatbot.js' %}"></script>
   <script src="{% static 'js/form-modal.js' %}"></script>
   <script src="{% static 'js/page-tabs.js' %}"></script>
+  <script src="{% static 'js/topbar-popovers.js' %}"></script>
   <script src="{% static 'js/sidebar-nav.js' %}"></script>
   <script src="{% static 'js/qr-scanner.js' %}"></script>
   <script src="{% static 'js/field-forms.js' %}"></script>
   {% block page_scripts %}{% endblock %}
   <script>
-    (function () {
-      var menu = document.querySelector("[data-notif-menu]");
-      if (!menu) return;
-      var trigger = menu.querySelector(".notif-trigger");
-      var dropdown = menu.querySelector(".notif-dropdown");
-      function closeMenu() {
-        dropdown.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-      }
-      trigger.addEventListener("click", function (e) {
-        e.stopPropagation();
-        var open = dropdown.hidden;
-        closeMenu();
-        if (open) {
-          dropdown.hidden = false;
-          trigger.setAttribute("aria-expanded", "true");
-        }
-      });
-      document.addEventListener("click", function (e) {
-        if (!menu.contains(e.target)) closeMenu();
-      });
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeMenu();
-      });
-    })();
-    (function () {
-      document.querySelectorAll("[data-tenant-switcher]").forEach(function (form) {
-        var trigger = form.querySelector(".tenant-switcher-trigger");
-        var menu = form.querySelector(".tenant-switcher-menu");
-        var input = form.querySelector("[data-tenant-switcher-input]");
-        if (!trigger || !menu || !input) return;
-
-        function closeTenantMenu() {
-          menu.hidden = true;
-          trigger.setAttribute("aria-expanded", "false");
-        }
-
-        trigger.addEventListener("click", function (e) {
-          e.stopPropagation();
-          if (menu.hidden) {
-            menu.hidden = false;
-            trigger.setAttribute("aria-expanded", "true");
-          } else {
-            closeTenantMenu();
-          }
-        });
-
-        menu.querySelectorAll(".tenant-switcher-option").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            input.value = btn.getAttribute("data-tenant-id");
-            form.submit();
-          });
-        });
-
-        document.addEventListener("click", function (e) {
-          if (!form.contains(e.target)) closeTenantMenu();
-        });
-
-        document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape") closeTenantMenu();
-        });
-      });
-    })();
     (function () {
       var shell = document.getElementById("app-shell");
       var sidebar = document.getElementById("app-sidebar");

@@ -201,6 +201,9 @@ def owner_branch_detail(request, pk):
         "bal": PackagingUnit.objects.filter(tenant=tenant, unit_level=PackagingUnit.Level.BAL).count(),
         "orders": SalesOrder.objects.filter(tenant=tenant).count(),
     }
+    from apps.operations.warehouse_utils import fg_warehouse_stock_rows
+
+    warehouse_rows = fg_warehouse_stock_rows(tenant)
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -225,6 +228,7 @@ def owner_branch_detail(request, pk):
             "edit_form": edit_form,
             "stats": stats,
             "can_archive": can_archive,
+            "warehouse_rows": warehouse_rows,
         },
     )
 

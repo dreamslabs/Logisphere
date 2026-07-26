@@ -136,7 +136,8 @@ class LocationForm(forms.ModelForm):
 class SalesOrderForm(forms.ModelForm):
     class Meta:
         model = SalesOrder
-        fields = ["so_no", "customer", "sku", "qty_ordered", "requested_date", "status"]
+        fields = ["so_no", "warehouse", "customer", "sku", "qty_ordered", "requested_date", "status"]
+        labels = {"warehouse": "Gudang asal (FG)"}
         widgets = {
             "so_no": forms.TextInput(attrs=input_attrs({"data-auto-readonly-create": "true"})),
             "qty_ordered": forms.NumberInput(attrs=input_attrs({"min": 1})),
@@ -151,6 +152,19 @@ class SalesOrderForm(forms.ModelForm):
             self.fields["customer"].widget = AutocompleteSelect(ac_type="customer")
             self.fields["sku"].queryset = ProductSKU.objects.filter(tenant=tenant, is_active=True)
             self.fields["sku"].widget = AutocompleteSelect(ac_type="sku")
+            from .models import Warehouse
+
+            self.fields["warehouse"].queryset = Warehouse.objects.filter(
+                tenant=tenant, warehouse_type="FG"
+            )
+            self.fields["warehouse"].widget.attrs["class"] = "input"
+            self.fields["warehouse"].label = "Gudang asal (FG)"
+            if not self.instance.pk:
+                from .warehouse_utils import default_fg_warehouse
+
+                default_wh = default_fg_warehouse(tenant)
+                if default_wh and "warehouse" not in self.initial:
+                    self.fields["warehouse"].initial = default_wh.pk
         self.fields["requested_date"].widget = forms.DateInput(
             attrs={"type": "date", "class": "input"}
         )
@@ -167,6 +181,12 @@ class SalesOrderForm(forms.ModelForm):
 
     def clean_so_no(self):
         return self.cleaned_data["so_no"].strip()
+
+    def clean_warehouse(self):
+        wh = self.cleaned_data.get("warehouse")
+        if wh and wh.warehouse_type != "FG":
+            raise forms.ValidationError("Gudang asal harus tipe FG (barang jadi).")
+        return wh
 
 
 class DeliveryOrderForm(forms.ModelForm):

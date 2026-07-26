@@ -7,6 +7,7 @@ from . import views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("switch-warehouse/", views.switch_warehouse, name="switch_warehouse"),
     path("lookup/<str:kind>/", autocomplete_views.lookup, name="lookup"),
     path("mes/qc/", views.mes_qc, name="mes_qc"),
     path("mes/packing/", views.mes_packing, name="mes_packing"),

@@ -40,4 +40,19 @@ Role: `tenant_owner`, `tenant_admin`, `platform_admin` = **Admin** · `qc_office
 - Helper views: `apps/audit/view_helpers.py`
 - Mixin model: `apps/audit/mixins.py` (`SoftDeleteMixin`)
 
+## Isolasi per gudang (FG)
+
+Dalam satu cabang, stok fisik dan outbound dikunci per **gudang FG**:
+
+- **SO** wajib memilih gudang asal (FG).
+- **DO** mengikuti gudang SO; alokasi stok hanya dari bal `AVAILABLE` di lokasi gudang itu.
+- **Inbound / putaway / inquiry** operator gudang scoped ke **gudang FG aktif** (session).
+- **Pick / load / ship** filter DO per gudang aktif (jika dipilih).
+
+Switcher gudang di header (jika cabang punya lebih dari satu gudang FG).
+
+**Owner / admin cabang / auditor:** default **Semua gudang** (data lintas gudang FG). Bisa memfilter satu gudang lewat dropdown header.
+
+**Operator gudang (`warehouse`):** terkunci satu gudang FG aktif.
+
 *Terakhir diperbarui: Juli 2026*

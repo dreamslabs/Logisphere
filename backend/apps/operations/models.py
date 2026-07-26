@@ -193,6 +193,14 @@ class PackagingUnit(models.Model):
     qr_code = models.CharField(max_length=64)
     sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT, related_name="packaging_units")
     batch = models.ForeignKey(ProductionBatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="units")
+    warehouse = models.ForeignKey(
+        Warehouse,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="units_at_warehouse",
+        help_text="Gudang FG — diisi saat receive inbound atau dari lokasi rak.",
+    )
     unit_level = models.CharField(max_length=16, choices=Level.choices)
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PRODUCTION)
@@ -208,6 +216,7 @@ class PackagingUnit(models.Model):
         indexes = [
             models.Index(fields=["tenant", "status"], name="unit_tenant_status_idx"),
             models.Index(fields=["tenant", "unit_level"], name="unit_tenant_level_idx"),
+            models.Index(fields=["tenant", "warehouse"], name="unit_tenant_wh_idx"),
         ]
 
     def __str__(self):
@@ -265,6 +274,12 @@ class SalesOrder(SoftDeleteMixin, models.Model):
 
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="sales_orders")
     so_no = models.CharField(max_length=32)
+    warehouse = models.ForeignKey(
+        Warehouse,
+        on_delete=models.PROTECT,
+        related_name="sales_orders",
+        help_text="Gudang FG asal pengiriman.",
+    )
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="sales_orders")
     sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT)
     qty_ordered = models.PositiveSmallIntegerField()
@@ -296,6 +311,12 @@ class DeliveryOrder(SoftDeleteMixin, models.Model):
 
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="delivery_orders")
     do_no = models.CharField(max_length=32)
+    warehouse = models.ForeignKey(
+        Warehouse,
+        on_delete=models.PROTECT,
+        related_name="delivery_orders",
+        help_text="Gudang FG asal pick/load — mengikuti SO.",
+    )
     sales_order = models.ForeignKey(SalesOrder, on_delete=models.PROTECT, related_name="delivery_orders")
     qty = models.PositiveSmallIntegerField()
     vehicle = models.CharField(max_length=64, blank=True)

@@ -9,9 +9,14 @@ class TenantMiddleware:
 
     def __call__(self, request):
         request.tenant = None
+        request.warehouse = None
         user = getattr(request, "user", None)
         if user and user.is_authenticated:
             request.tenant = resolve_active_tenant(request)
+            if request.tenant:
+                from apps.operations.warehouse_utils import resolve_active_warehouse
+
+                request.warehouse = resolve_active_warehouse(request, request.tenant)
         response = self.get_response(request)
         return response
 

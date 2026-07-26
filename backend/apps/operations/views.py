@@ -67,10 +67,48 @@ from .models import (
     Warehouse,
 )
 from .packing_service import apply_label_to_bungkus, generate_packaging_hierarchy
+from .warehouse_utils import (
+    clear_active_warehouse,
+    filter_putaway_tasks,
+    filter_units_by_warehouse,
+    filter_units_pending_inbound,
+    get_request_warehouse,
+    set_active_warehouse,
+    unit_belongs_to_warehouse,
+    user_scopes_warehouse,
+    user_views_all_warehouses,
+)
 
 
 def health_check(request):
     return JsonResponse({"status": "ok"})
+
+
+@login_required
+@require_POST
+def switch_warehouse(request):
+    tenant = get_request_tenant(request)
+    from .models import Warehouse
+
+    wh_id = (request.POST.get("warehouse_id") or "").strip()
+    if not wh_id and user_views_all_warehouses(request.user):
+        clear_active_warehouse(request)
+        messages.success(request, "Menampilkan semua gudang FG cabang ini.")
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+        return redirect(next_url)
+
+    warehouse = get_object_or_404(
+        Warehouse,
+        pk=wh_id,
+        tenant=tenant,
+        warehouse_type="FG",
+    )
+    if set_active_warehouse(request, warehouse):
+        messages.success(request, f"Filter gudang: {warehouse.code}")
+    else:
+        messages.error(request, "Gagal mengganti gudang aktif.")
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+    return redirect(next_url)
 
 
 def _ctx(request, **extra):
@@ -350,6 +388,9 @@ def mes_packing(request):
 @role_required(*WMS_ROLES, *ADMIN_ROLES)
 def wms_inbound(request):
     tenant = get_request_tenant(request)
+    warehouse = get_request_warehouse(
+        request, tenant, required=user_scopes_warehouse(request.user)
+    )
     receive_form = InboundReceiveForm()
 
     if request.method == "POST":
@@ -362,7 +403,7 @@ def wms_inbound(request):
                 unit_level=PackagingUnit.Level.BAL,
             ).first()
             if unit:
-                ok, err = receive_bal_unit(tenant, unit)
+                ok, err = receive_bal_unit(tenant, unit, warehouse=warehouse)
                 if ok:
                     messages.success(request, f"{qr} berhasil di-receive.")
                 else:
@@ -382,6 +423,7 @@ def wms_inbound(request):
     pending_qs = PackagingUnit.objects.filter(
         tenant=tenant, unit_level=PackagingUnit.Level.BAL, status=PackagingUnit.Status.PENDING_RECEIPT
     )
+    pending_qs = filter_units_pending_inbound(pending_qs, warehouse)
     pending_qs = apply_search(pending_qs, request.GET.get("pq", "").strip(), "qr_code")
     pending_page = paginate(request, pending_qs.order_by("qr_code"), per_page=5, page_param="pending_page")
 
@@ -396,6 +438,7 @@ def wms_inbound(request):
             pending_page=pending_page,
             pending=pending_page.object_list,
             filters={"q": search, "status": status, "pq": request.GET.get("pq", "")},
+            active_warehouse=warehouse,
         ),
     )
 
@@ -404,6 +447,9 @@ def wms_inbound(request):
 @role_required(*WMS_ROLES, *ADMIN_ROLES)
 def wms_putaway(request):
     tenant = get_request_tenant(request)
+    warehouse = get_request_warehouse(
+        request, tenant, required=user_scopes_warehouse(request.user)
+    )
     confirm_form = PutawayConfirmForm()
 
     if request.method == "POST":
@@ -414,9 +460,19 @@ def wms_putaway(request):
             unit = PackagingUnit.objects.filter(tenant=tenant, qr_code=qr).first()
             location = Location.objects.filter(tenant=tenant, code=loc_code).first()
             if unit and location:
+                if warehouse and location.warehouse_id != warehouse.pk:
+                    messages.error(request, f"Lokasi {loc_code} tidak ada di gudang {warehouse.code}.")
+                    return redirect("wms_putaway")
+                if unit.warehouse_id and unit.warehouse_id != location.warehouse_id:
+                    messages.error(
+                        request,
+                        f"Bal terdaftar untuk gudang lain ({unit.warehouse.code}).",
+                    )
+                    return redirect("wms_putaway")
                 unit.status = PackagingUnit.Status.AVAILABLE
                 unit.location = location
-                unit.save(update_fields=["status", "location"])
+                unit.warehouse = location.warehouse
+                unit.save(update_fields=["status", "location", "warehouse"])
                 PutawayTask.objects.filter(tenant=tenant, unit=unit).update(
                     status=PutawayTask.Status.DONE, completed_at=timezone.now()
                 )
@@ -426,6 +482,7 @@ def wms_putaway(request):
             return redirect("wms_putaway")
 
     task_qs = PutawayTask.objects.filter(tenant=tenant).select_related("unit", "suggested_location")
+    task_qs = filter_putaway_tasks(task_qs, warehouse)
     status = request.GET.get("status", "").strip()
     search = request.GET.get("q", "").strip()
     if status:
@@ -444,11 +501,15 @@ def wms_putaway(request):
             filters={"q": search, "status": status},
             putaway_hints={
                 t.unit.qr_code: t.suggested_location.code
-                for t in PutawayTask.objects.filter(
-                    tenant=tenant,
-                    status__in=[PutawayTask.Status.QUEUED, PutawayTask.Status.IN_PROGRESS],
+                for t in filter_putaway_tasks(
+                    PutawayTask.objects.filter(
+                        tenant=tenant,
+                        status__in=[PutawayTask.Status.QUEUED, PutawayTask.Status.IN_PROGRESS],
+                    ),
+                    warehouse,
                 ).select_related("unit", "suggested_location")
             },
+            active_warehouse=warehouse,
         ),
     )
 
@@ -457,14 +518,24 @@ def wms_putaway(request):
 @role_required(*WMS_ROLES, *MES_ROLES, *OUTBOUND_ROLES, *AUDITOR_ROLES, *ADMIN_ROLES)
 def wms_inquiry(request):
     tenant = get_request_tenant(request)
+    warehouse = get_request_warehouse(request, tenant)
     qr = request.GET.get("qr", "").strip()
     unit = None
     children = []
     if qr:
-        unit = PackagingUnit.objects.filter(tenant=tenant, qr_code=qr).select_related("sku", "location", "regulatory_label").first()
+        unit = PackagingUnit.objects.filter(tenant=tenant, qr_code=qr).select_related(
+            "sku", "location", "location__warehouse", "regulatory_label", "warehouse"
+        ).first()
+        if unit and warehouse and not unit_belongs_to_warehouse(unit, warehouse):
+            unit = None
+            messages.warning(request, "Unit tidak ada di gudang aktif.")
         if unit:
             children = PackagingUnit.objects.filter(tenant=tenant, parent=unit)
-    sample = PackagingUnit.objects.filter(tenant=tenant, unit_level=PackagingUnit.Level.BAL).first()
+    sample_qs = filter_units_by_warehouse(
+        PackagingUnit.objects.filter(tenant=tenant, unit_level=PackagingUnit.Level.BAL),
+        warehouse,
+    )
+    sample = sample_qs.first()
     return render(
         request,
         "wms/inquiry.html",
@@ -476,7 +547,11 @@ def wms_inquiry(request):
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_so(request):
     tenant = get_request_tenant(request)
-    form = SalesOrderForm(tenant=tenant)
+    wh_initial = {}
+    active_wh = get_request_warehouse(request, tenant)
+    if active_wh:
+        wh_initial["warehouse"] = active_wh.pk
+    form = SalesOrderForm(tenant=tenant, initial=wh_initial)
     edit_form = None
     do_form = DeliveryOrderForm(
         tenant=tenant,
@@ -514,6 +589,7 @@ def outbound_so(request):
                 require_crud(request.user, "delivery_order", "create")
                 do = do_form.save(commit=False)
                 do.tenant = tenant
+                do.warehouse = do.sales_order.warehouse
                 do.save()
                 from apps.audit.services import audit_create
 
@@ -571,7 +647,7 @@ def outbound_so(request):
         do = get_object_or_404(DeliveryOrder, pk=request.GET["edit_do"], tenant=tenant)
         do_edit_form = DeliveryOrderForm(instance=do, tenant=tenant)
 
-    so_qs = SalesOrder.objects.filter(tenant=tenant).select_related("customer", "sku")
+    so_qs = SalesOrder.objects.filter(tenant=tenant).select_related("customer", "sku", "warehouse")
     so_search = request.GET.get("q", "").strip()
     so_status = request.GET.get("so_status", "").strip()
     so_qs = apply_search(so_qs, so_search, "so_no", "customer__name")
@@ -579,7 +655,7 @@ def outbound_so(request):
         so_qs = so_qs.filter(status=so_status)
     orders_page = paginate(request, so_qs.order_by("-id"), per_page=5)
 
-    do_qs = DeliveryOrder.objects.filter(tenant=tenant).select_related("sales_order")
+    do_qs = DeliveryOrder.objects.filter(tenant=tenant).select_related("sales_order", "warehouse")
     do_status = request.GET.get("do_status", "").strip()
     if do_status:
         do_qs = do_qs.filter(status=do_status)
@@ -608,7 +684,10 @@ def outbound_so(request):
 @role_required(*OUTBOUND_ROLES, *WMS_ROLES, *ADMIN_ROLES)
 def outbound_pick(request):
     tenant = get_request_tenant(request)
+    warehouse = get_request_warehouse(request, tenant)
     do_qs = DeliveryOrder.objects.filter(tenant=tenant, status=DeliveryOrder.Status.PICKING)
+    if warehouse:
+        do_qs = do_qs.filter(warehouse=warehouse)
     do_id = request.GET.get("do", "").strip()
     do = do_qs.filter(pk=do_id).first() if do_id else do_qs.first()
     scan_form = QrScanForm()
@@ -643,7 +722,10 @@ def outbound_pick(request):
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_load(request):
     tenant = get_request_tenant(request)
+    warehouse = get_request_warehouse(request, tenant)
     do_qs = DeliveryOrder.objects.filter(tenant=tenant, status=DeliveryOrder.Status.LOADING)
+    if warehouse:
+        do_qs = do_qs.filter(warehouse=warehouse)
     do_id = request.GET.get("do", "").strip()
     do = do_qs.filter(pk=do_id).first() if do_id else do_qs.first()
     scan_form = QrScanForm()
@@ -675,7 +757,11 @@ def outbound_load(request):
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_ship(request):
     tenant = get_request_tenant(request)
-    do = DeliveryOrder.objects.filter(tenant=tenant, status=DeliveryOrder.Status.LOADING).first()
+    warehouse = get_request_warehouse(request, tenant)
+    do_qs = DeliveryOrder.objects.filter(tenant=tenant, status=DeliveryOrder.Status.LOADING)
+    if warehouse:
+        do_qs = do_qs.filter(warehouse=warehouse)
+    do = do_qs.first()
     if request.method == "POST" and do:
         if not do.lines.exclude(load_status="LOADED").exists():
             confirm_ship_do(do)

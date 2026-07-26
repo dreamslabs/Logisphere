@@ -133,14 +133,26 @@
       label: "Owner Pabrik · Cabang",
     },
     {
-      keywords: ["admin lokasi", "master lokasi", "zona", "quarantine", "gudang", "warehouse master"],
-      answer: "Cara kelola master lokasi dan zona rak ada di panduan Admin Lokasi.",
+      keywords: ["gudang fg", "gudang aktif", "semua gudang", "filter gudang", "isolasi gudang", "per gudang", "gudang asal", "stok gudang", "wh-", "lintas gudang"],
+      answer: "Stok FG dikunci per gudang: SO memilih gudang asal, DO mengalokasikan dari gudang itu. Owner/admin default lihat semua gudang; operator gudang terkunci satu gudang aktif.",
+      hash: "gudang-fg",
+      label: "Gudang FG & isolasi stok",
+    },
+    {
+      keywords: ["arsip", "soft delete", "hapus data", "audit log", "jejak audit", "log perubahan", "dihapus", "is_deleted", "crud log"],
+      answer: "Tombol Arsip = soft delete (data tetap di DB). Log create/update/arsip ada di Django Admin → Audit logs. Portal Audit (/portal/audit/) untuk agregasi stok/QC.",
+      hash: "data-arsip",
+      label: "Arsip data & audit log",
+    },
+    {
+      keywords: ["admin lokasi", "master lokasi", "zona", "quarantine", "warehouse master", "pengaturan modul", "master modul"],
+      answer: "Kelola lokasi & gudang di Master Lokasi. Toggle modul cabang di Pengaturan modul (/master/modul/).",
       hash: "admin-lokasi",
       label: "Admin · Master Lokasi",
     },
     {
       keywords: ["audit", "auditor", "bea cukai", "compliance", "portal", "read only"],
-      answer: "Panduan portal audit read-only untuk auditor ada di bagian Portal Audit.",
+      answer: "Portal Audit (/portal/audit/) = agregasi read-only stok & QC. Jejak CRUD (create/update/arsip) ada di Django Admin → Audit logs — lihat FAQ Arsip data.",
       hash: "portal-audit",
       label: "Portal Audit",
     },
@@ -162,16 +174,17 @@
     "Cara receive inbound?",
     "Cara putaway?",
     "Cara buat Sales Order?",
+    "Stok per gudang FG?",
+    "Apa itu arsip data?",
     "Apa alur kerja lengkap?",
-    "Status stok apa saja?",
   ];
 
   var OWNER_QUICK_QUESTIONS = [
     "Cara tambah cabang?",
+    "Lihat semua gudang?",
     "Cara buat pekerja?",
     "Tagihan platform bagaimana?",
-    "Apa tugas owner?",
-    "Cara ganti cabang aktif?",
+    "Apa itu arsip data?",
   ];
 
   function getCsrfToken() {
@@ -271,7 +284,7 @@
     }
 
     addMessage(
-      "Maaf, saya belum menemukan topik yang cocok. Coba tanyakan dengan kata kunci seperti: inbound, putaway, QC, SO, ship, atau status stok.",
+      "Maaf, saya belum menemukan topik yang cocok. Coba kata kunci: inbound, putaway, gudang FG, arsip, audit log, SO, ship, atau status stok.",
       "bot",
       { url: faqUrl("troubleshoot"), label: "Lihat Troubleshooting" }
     );
@@ -356,7 +369,7 @@
 
   renderChips();
     addMessage(
-      "Halo! Saya asisten bantuan Logisphere. Tanyakan inbound, putaway, QC, tagihan owner, tim pekerja, SO, ship — saya arahkan ke FAQ yang tepat.",
+      "Halo! Saya asisten bantuan Logisphere. Tanyakan inbound, putaway, gudang FG, arsip/audit log, SO, tagihan owner — saya arahkan ke FAQ yang tepat.",
       "bot"
     );
 })();

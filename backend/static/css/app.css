@@ -122,8 +122,10 @@ img { max-width: 100%; display: block; }
   position: absolute;
   left: calc(100% + 0.45rem);
   top: 0;
-  min-width: 196px;
-  padding: 0.35rem;
+  min-width: 210px;
+  margin-left: 0;
+  padding: 0.4rem 0.45rem 0.4rem 0.55rem;
+  border-left: none;
   border-radius: 12px;
   background: #0f2924;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
@@ -131,14 +133,15 @@ img { max-width: 100%; display: block; }
 }
 .app.sidebar-collapsed .nav-section.is-open .nav-section-body .nav-link {
   justify-content: flex-start;
-  padding: 0.5rem 0.6rem;
-  gap: 0.65rem;
+  padding: 0.45rem 0.5rem;
+  gap: 0.55rem;
+  font-size: 0.84rem;
 }
 .app.sidebar-collapsed .nav-section.is-open .nav-section-body .nav-icon {
-  width: 30px;
-  height: 30px;
-  font-size: 0.95rem;
-  border-radius: 9px;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8rem;
+  border-radius: 7px;
 }
 .app.sidebar-collapsed .nav-section.is-open .nav-section-body .nav-text {
   display: block;
@@ -410,11 +413,33 @@ img { max-width: 100%; display: block; }
 }
 .nav-section-body {
   display: none;
-  gap: 0.05rem;
-  padding-left: 0.15rem;
+  gap: 0.06rem;
+  margin-left: 0.9rem;
+  margin-bottom: 0.25rem;
+  padding: 0.12rem 0 0.2rem 0.5rem;
+  border-left: 2px solid rgba(200, 227, 106, 0.2);
 }
 .nav-section.is-open .nav-section-body {
   display: grid;
+}
+.nav-section-body .nav-link {
+  padding: 0.4rem 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  gap: 0.5rem;
+}
+.nav-section-body .nav-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 0.8rem;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.nav-section-body .nav-link.active {
+  background: rgba(200, 227, 106, 0.12);
+}
+.nav-section-body .nav-link.active .nav-icon {
+  background: rgba(200, 227, 106, 0.22);
 }
 .nav-label {
   margin: 0.7rem 0.5rem 0.25rem;
@@ -860,12 +885,17 @@ img { max-width: 100%; display: block; }
   min-width: 100%;
   width: max-content;
   max-width: min(24rem, calc(100vw - 2rem));
+  max-height: min(320px, 52vh);
+  overflow-y: auto;
   padding: 0.35rem;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 16px 40px rgba(0, 40, 30, 0.12);
-  z-index: 95;
+  z-index: 96;
+}
+.warehouse-switcher .tenant-switcher-menu {
+  z-index: 97;
 }
 .tenant-switcher-option {
   display: block;
@@ -2305,7 +2335,10 @@ body.qr-scan-open {
   .app.sidebar-collapsed .nav-section.is-open .nav-section-body {
     position: static;
     min-width: 0;
-    padding: 0;
+    margin-left: 0.9rem;
+    margin-bottom: 0.25rem;
+    padding: 0.12rem 0 0.2rem 0.5rem;
+    border-left: 2px solid rgba(200, 227, 106, 0.2);
     background: transparent;
     box-shadow: none;
   }

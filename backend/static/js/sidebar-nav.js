@@ -16,6 +16,9 @@
 
   function openProfileMenu(menu) {
     profileMenus.forEach(closeProfileMenu);
+    if (window.LogisphereTopbar) {
+      window.LogisphereTopbar.closeAll();
+    }
     var trigger = getMenuTrigger(menu);
     var dropdown = menu.querySelector(".profile-dropdown");
     if (!dropdown) return;

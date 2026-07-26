@@ -247,10 +247,10 @@ class Command(BaseCommand):
         customers = self._create_customers(tenant, prefix)
         labels = self._create_labels(tenant, prefix)
         batches = self._create_batches(tenant, skus, prefix, owner_idx, branch_idx)
-        bal_units = self._create_packaging_hierarchy(tenant, skus, batches, labels, locations, prefix)
+        bal_units = self._create_packaging_hierarchy(tenant, skus, batches, labels, locations, prefix, wh_fg)
         self._create_inbound_drafts(tenant, batches, prefix)
         self._create_putaway_tasks(tenant, bal_units, locations)
-        self._create_sales_and_delivery(tenant, customers, skus, bal_units, prefix)
+        self._create_sales_and_delivery(tenant, customers, skus, bal_units, prefix, wh_fg)
         self._seed_supply_chain(tenant, prefix, locations, batches, wh_rm)
         self._seed_extended_operations(tenant, prefix, skus, bal_units)
 
@@ -381,7 +381,7 @@ class Command(BaseCommand):
             )
         return batches
 
-    def _create_packaging_hierarchy(self, tenant, skus, batches, labels, locations, prefix):
+    def _create_packaging_hierarchy(self, tenant, skus, batches, labels, locations, prefix, wh_fg):
         bal_units = []
         statuses_bal = [
             PackagingUnit.Status.PENDING_RECEIPT,
@@ -433,6 +433,7 @@ class Command(BaseCommand):
                 parent=slop,
                 status=status,
                 location=loc if status in loc_statuses else None,
+                warehouse=loc.warehouse if status in loc_statuses else wh_fg,
             )
             bal_units.append(bal)
         return bal_units
@@ -470,7 +471,7 @@ class Command(BaseCommand):
                 completed_at=timezone.now() if status == PutawayTask.Status.DONE else None,
             )
 
-    def _create_sales_and_delivery(self, tenant, customers, skus, bal_units, prefix):
+    def _create_sales_and_delivery(self, tenant, customers, skus, bal_units, prefix, wh_fg):
         do_statuses = [
             DeliveryOrder.Status.DRAFT,
             DeliveryOrder.Status.ALLOCATED,
@@ -491,6 +492,7 @@ class Command(BaseCommand):
             so = SalesOrder.objects.create(
                 tenant=tenant,
                 so_no=f"{prefix}-SO-{i:04d}",
+                warehouse=wh_fg,
                 customer=customers[(i - 1) % len(customers)],
                 sku=skus[(i - 1) % len(skus)],
                 qty_ordered=qty_ordered,
@@ -502,6 +504,7 @@ class Command(BaseCommand):
             do = DeliveryOrder.objects.create(
                 tenant=tenant,
                 do_no=f"{prefix}-DO-{i:04d}",
+                warehouse=wh_fg,
                 sales_order=so,
                 qty=min(5 + i, qty_ordered),
                 vehicle=f"B {owner_vehicle_code(prefix)}-{i:03d} KXT",

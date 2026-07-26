@@ -7,14 +7,21 @@ from .models import InboundFGDraft, Location, PackagingUnit, PutawayTask
 
 
 @transaction.atomic
-def receive_bal_unit(tenant, unit):
+def receive_bal_unit(tenant, unit, warehouse=None):
     if unit.unit_level != PackagingUnit.Level.BAL:
         return False, "QR harus level BAL."
     if unit.status != PackagingUnit.Status.PENDING_RECEIPT:
         return False, "Bal tidak dalam status PENDING_RECEIPT."
+    if warehouse is None:
+        from .warehouse_utils import default_fg_warehouse
+
+        warehouse = default_fg_warehouse(tenant)
+    if warehouse is None:
+        return False, "Tidak ada gudang FG untuk cabang ini."
 
     unit.status = PackagingUnit.Status.RECEIVED
-    unit.save(update_fields=["status"])
+    unit.warehouse = warehouse
+    unit.save(update_fields=["status", "warehouse"])
 
     if unit.batch_id:
         drafts = InboundFGDraft.objects.filter(tenant=tenant, batch=unit.batch)
@@ -27,7 +34,11 @@ def receive_bal_unit(tenant, unit):
             draft.save(update_fields=["received_bal", "status"])
 
     suggested = (
-        Location.objects.filter(tenant=tenant, zone_type=Location.ZoneType.FG).order_by("code").first()
+        Location.objects.filter(
+            tenant=tenant,
+            warehouse=warehouse,
+            zone_type=Location.ZoneType.FG,
+        ).order_by("code").first()
     )
     if suggested and not PutawayTask.objects.filter(tenant=tenant, unit=unit).exists():
         PutawayTask.objects.create(

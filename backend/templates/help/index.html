@@ -22,6 +22,8 @@
         <a href="#outbound-pick">Outbound · Pick &amp; Load</a>
         <a href="#outbound-ship">Outbound · Confirm Ship</a>
         <a href="#admin-lokasi">Admin · Master Lokasi</a>
+        <a href="#gudang-fg">Gudang FG &amp; isolasi stok</a>
+        <a href="#data-arsip">Arsip data &amp; audit log</a>
         <a href="#portal-audit">Portal Audit</a>
         <a href="#status">Status Stok &amp; QR</a>
         <a href="#troubleshoot">Troubleshooting</a>
@@ -94,6 +96,14 @@
         <details class="faq-item" open>
           <summary>Apa tugas owner vs pekerja?</summary>
           <p>Owner: buat cabang, assign pekerja, pantau dashboard &amp; tagihan, kelola master SKU/lokasi. Pekerja (QC, warehouse, logistics, dll.) menjalankan operasional harian di modul sesuai role. Owner punya akses semua modul untuk pengawasan.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Owner bisa lihat semua gudang di satu cabang?</summary>
+          <p>Ya. Owner, admin cabang, dan auditor default melihat <strong>semua gudang FG</strong> cabang aktif. Gunakan dropdown <strong>Gudang FG</strong> di topbar → <strong>Semua gudang</strong> atau filter satu gudang. Ringkasan per gudang ada di detail cabang (<code>/cabang/&lt;id&gt;/</code>) dan dashboard admin.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Operator gudang terkunci satu gudang?</summary>
+          <p>Role <strong>warehouse</strong> hanya melihat dan mengoperasikan satu <strong>gudang FG aktif</strong> (inbound, putaway, inquiry, pick). Owner tidak dibatasi seperti itu.</p>
         </details>
         <details class="faq-item">
           <summary>Bagaimana menambah cabang pabrik baru?</summary>
@@ -255,17 +265,17 @@
     <section id="outbound-so" class="help-section card">
       <div class="card-hd"><h2>Outbound · SO / DO</h2><span class="badge badge-accent">Logistics</span></div>
       <div class="card-bd help-faq">
-        <details class="faq-item" open>
+        <details class="faq-item">
           <summary>Bagaimana membuat Sales Order?</summary>
-          <p>Buka <strong>SO / DO</strong> → isi form: nomor SO, customer, SKU, qty, tanggal permintaan → <strong>Simpan</strong>. SO baru berstatus <strong>OPEN</strong>.</p>
+          <p>Buka <strong>SO / DO</strong> → isi form: nomor SO, <strong>gudang asal (FG)</strong>, customer, SKU, qty, tanggal permintaan → <strong>Simpan</strong>. SO baru berstatus <strong>OPEN</strong>. Stok outbound hanya diambil dari gudang yang dipilih.</p>
         </details>
         <details class="faq-item">
           <summary>Bagaimana membuat Delivery Order?</summary>
-          <p>Buka <strong>SO / DO</strong> → form <strong>Buat Delivery Order</strong>: pilih SO terbuka, isi nomor DO, qty bal, kendaraan (opsional), dan status. Stok bal <strong>AVAILABLE</strong> dialokasikan otomatis saat status bukan Draft. Lanjut ke Pick / Load / Confirm Ship sesuai status.</p>
+          <p>Buka <strong>SO / DO</strong> → form <strong>Buat Delivery Order</strong>: pilih SO terbuka, isi nomor DO, qty bal, kendaraan (opsional), dan status. Stok bal <strong>AVAILABLE</strong> di <strong>gudang SO</strong> dialokasikan otomatis saat status bukan Draft. Lanjut ke Pick / Load / Confirm Ship sesuai status.</p>
         </details>
         <details class="faq-item">
-          <summary>Bisa edit atau hapus SO?</summary>
-          <p>Ya — klik <strong>Edit</strong> di baris SO. Hapus hanya jika SO belum diproses ke DO. Gunakan filter status untuk memisahkan SO terbuka vs terpenuhi.</p>
+          <summary>Bisa edit atau arsipkan SO?</summary>
+          <p>Ya — klik <strong>Edit</strong> di baris SO. <strong>Arsip</strong> menyembunyikan SO dari daftar operasional tetapi data tetap di database (soft delete) dengan jejak audit. DO yang sudah <strong>SHIPPED</strong> tidak bisa diubah atau diarsipkan dari UI.</p>
         </details>
       </div>
     </section>
@@ -332,7 +342,47 @@
         </details>
         <details class="faq-item">
           <summary>Bagaimana menonaktifkan modul Inbound FG?</summary>
-          <p>Di halaman <strong>Admin Lokasi</strong> → bagian <strong>Pengaturan modul</strong>, hapus centang <strong>Aktifkan modul Inbound FG</strong> lalu simpan. Menu Inbound hilang dari sidebar dan URL <code>/wms/inbound/</code> tidak bisa diakses. Modul Putaway &amp; Inquiry tetap tersedia.</p>
+          <p>Di halaman <strong>Pengaturan modul</strong> (<code>/master/modul/</code>), hapus centang <strong>Aktifkan modul Inbound FG</strong> lalu simpan. Menu Inbound hilang dari sidebar dan URL <code>/wms/inbound/</code> tidak bisa diakses. Modul Putaway &amp; Inquiry tetap tersedia.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="gudang-fg" class="help-section card">
+      <div class="card-hd"><h2>Gudang FG &amp; isolasi stok</h2><span class="badge">WMS · Outbound</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Mengapa stok harus per gudang?</summary>
+          <p>Satu cabang bisa punya beberapa gudang FG. Setiap bal terikat ke <strong>satu gudang</strong> (via lokasi rak atau saat inbound receive). SO/DO memilih <strong>gudang asal</strong> — alokasi outbound tidak mencampur stok gudang lain.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Dropdown Gudang FG di topbar</summary>
+          <p><strong>Operator gudang</strong>: wajib satu gudang aktif — inbound/putaway/inquiry scoped ke gudang itu.<br><strong>Owner / admin / auditor</strong>: default <strong>Semua gudang</strong> (lihat lintas gudang); bisa memfilter satu gudang jika perlu.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Putaway ke gudang lain</summary>
+          <p>Sistem menolak putaway jika kode lokasi tidak ada di gudang bal tersebut. Lokasi autocomplete putaway juga difilter per gudang aktif (operator).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Stok tidak cukup saat buat DO</summary>
+          <p>Pesan error menyebut gudang dan SKU — stok <strong>AVAILABLE</strong> di gudang SO mungkin kurang. Cek Inquiry QR atau ringkasan per gudang di dashboard admin / detail cabang owner.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="data-arsip" class="help-section card">
+      <div class="card-hd"><h2>Arsip data &amp; audit log</h2><span class="badge badge-accent">Admin</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Tombol Arsip vs hapus permanen</summary>
+          <p>Di UI operasional (master data, SO, batch, dll.) tombol <strong>Arsip</strong> melakukan <strong>soft delete</strong>: data tetap di database (<code>is_deleted</code>), tidak muncul di daftar harian, dan bisa diaudit. Bukan penghapusan fisik.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Di mana melihat log perubahan?</summary>
+          <p>Setiap create, update, dan arsip dicatat di <strong>Django Admin → Audit logs</strong> (<code>/admin/audit/auditlog/</code>). Portal Audit (<code>/portal/audit/</code>) tetap agregasi stok/QC — berbeda dari audit log CRUD.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Siapa boleh edit / arsipkan?</summary>
+          <p>Dibatasi per role dan resource — lihat matriks di <code>backend/AUDIT.md</code>. Contoh: operator gudang tidak bisa arsipkan SKU; logistics bisa arsipkan SO/DO (kecuali DO SHIPPED).</p>
         </details>
       </div>
     </section>
@@ -381,7 +431,10 @@
           <p>Halaman dibatasi per role. Login dengan akun yang sesuai tugas — mis. warehouse untuk inbound, logistics untuk outbound. Hubungi admin jika perlu perubahan role.</p>
         </details>
         <details class="faq-item">
-          <summary>Filter hilang saat pindah halaman</summary>
+          <summary>Stok tidak cukup / gudang salah</summary>
+          <p>Pastikan SO memilih gudang FG yang benar dan bal sudah <strong>AVAILABLE</strong> di lokasi gudang itu (putaway selesai). Owner bisa cek ringkasan per gudang di detail cabang.</p>
+        </details>
+        <details class="faq-item">
           <p>Filter dan paginasi dirancang tetap terjaga. Jika hilang, gunakan tombol <strong>Reset</strong> lalu filter ulang. Jangan bookmark URL tanpa parameter filter.</p>
         </details>
         <details class="faq-item">
