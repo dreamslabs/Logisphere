@@ -25,5 +25,14 @@ urlpatterns = [
     path("", include("apps.operations.urls")),
 ]
 
+if "apps.procurement" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("supply/", include("apps.procurement.urls")))
+if "apps.inbound_rm" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("supply/inbound-rm/", include("apps.inbound_rm.urls")))
+if "apps.label_inbound" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("supply/pita/", include("apps.label_inbound.urls")))
+if "apps.material_issue" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("supply/issue/", include("apps.material_issue.urls")))
+
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

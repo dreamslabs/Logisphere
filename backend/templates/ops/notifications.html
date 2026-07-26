@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Notifikasi — Logisphere{% endblock %}
+{% block page_title %}Notifikasi operasional{% endblock %}
+{% block page_sub %}{% if unread %}{{ unread }} belum dibaca{% else %}Semua dibaca{% endif %}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-hd flex" style="justify-content:space-between;align-items:center">
+    <h2>Alert gudang</h2>
+    {% if unread %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="mark_read" /><button class="btn btn-ghost btn-sm" type="submit">Tandai semua dibaca</button></form>
+    {% endif %}
+  </div>
+  <div class="card-bd">
+    <ul class="status-list">
+      {% for n in notifications %}
+      <li class="{% if not n.is_read %}toast{% endif %}">
+        <span><strong>{{ n.title }}</strong><br /><small class="muted">{{ n.message }}</small></span>
+        <span>
+          {% if n.link_url %}<a class="btn btn-ghost btn-sm" href="{{ n.link_url }}">Buka</a>{% endif %}
+          {% if not n.is_read %}
+          <form method="post" action="{% url 'ops_notification_mark_read' n.pk %}" class="inline-form">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">✓</button></form>
+          {% endif %}
+        </span>
+      </li>
+      {% empty %}<li class="muted">Tidak ada notifikasi.</li>{% endfor %}
+    </ul>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endblock %}

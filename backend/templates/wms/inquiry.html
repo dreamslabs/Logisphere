@@ -6,8 +6,8 @@
 {% block content %}
 <section class="card mb-1">
   <div class="card-bd">
-    <form class="scan-input" method="get">
-      <input name="qr" value="{{ qr }}" placeholder="QR-BAL-9001" />
+    <form class="scan-input" method="get" data-qr-scan-form data-qr-scan-auto-submit>
+      <input name="qr" value="{{ qr }}" placeholder="Scan atau ketik QR…" class="input qr-scan-input" autocomplete="off" spellcheck="false" data-qr-scan="true" aria-label="QR code" />
       <button class="btn" type="submit">Cari</button>
     </form>
   </div>

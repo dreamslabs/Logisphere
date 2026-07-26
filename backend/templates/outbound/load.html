@@ -22,7 +22,7 @@
   <section class="card">
     <div class="card-hd"><h2>Scan ke kendaraan</h2></div>
     <div class="card-bd">
-      <form method="post">
+      <form method="post" data-qr-scan-form data-qr-scan-auto-submit>
         {% csrf_token %}
         {% for field in scan_form %}
         <div class="field"><label>{{ field.label }}</label>{{ field }}</div>

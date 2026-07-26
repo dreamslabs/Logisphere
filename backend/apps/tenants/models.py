@@ -13,6 +13,27 @@ class Tenant(models.Model):
         default=True,
         help_text="Nonaktifkan jika tenant tidak memakai proses receive FG dari produksi.",
     )
+    module_procurement_enabled = models.BooleanField(
+        default=True,
+        help_text="PO / ASN / permintaan bahan baku.",
+    )
+    module_inbound_rm_enabled = models.BooleanField(
+        default=True,
+        help_text="Inbound bahan baku ke gudang RM + GRN + variance.",
+    )
+    module_label_inbound_enabled = models.BooleanField(
+        default=True,
+        help_text="Terima pita cukai resmi dari Bea Cukai.",
+    )
+    module_material_issue_enabled = models.BooleanField(
+        default=True,
+        help_text="Issue bahan baku ke lini produksi.",
+    )
+    feature_flags = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Override per fitur: key=False menonaktifkan sub-fitur modul.",
+    )
     owner_supply_enabled = models.BooleanField(
         default=False,
         help_text="Cabang menerima bahan baku dari owner (owner bertindak sebagai supplier).",
@@ -27,6 +48,14 @@ class Tenant(models.Model):
         null=True,
         blank=True,
         help_text="Override tarif per batang untuk cabang ini. Kosongkan untuk pakai tarif platform.",
+    )
+    packing_bungkus_per_slop = models.PositiveSmallIntegerField(
+        default=10,
+        help_text="Jumlah bungkus per slop saat agregasi packing realistis.",
+    )
+    packing_slop_per_bal = models.PositiveSmallIntegerField(
+        default=20,
+        help_text="Jumlah slop per bal saat agregasi packing realistis.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

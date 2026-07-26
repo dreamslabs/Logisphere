@@ -642,10 +642,17 @@ Membuat:
 
 ## 11. Pengembangan Berikutnya (belum di UI)
 
-1. **Supplier CRUD** untuk inbound bahan baku
+Lihat **[STATUS.md](./STATUS.md)** untuk matriks lengkap **sudah vs belum**.
+
+Ringkas:
+
+1. **Inbound RM / PO / material issue** — hulu bahan baku
 2. **Enforce kebijakan tenant** (FIFO, putaway wajib, toleransi varian)
-3. **Scan kamera native** (PDA) — saat ini ketik/scan eksternal ke form
-4. **Agregasi multi-bungkus per slop/bal** di form packing (saat ini 1 bungkus → 1 slop → 1 bal per generate)
+3. **Agregasi multi-bungkus per slop/bal** di form packing
+4. **POD & retur** setelah confirm ship
+5. **Finance** (HPP, revenue)
+
+**Scan lapangan:** kamera native, PDA, dan scanner gun — ✅ lihat STATUS.md.
 
 Lihat [FIELD.md](./FIELD.md) untuk peta CRUD lengkap yang sudah tersedia di UI operasional.
 

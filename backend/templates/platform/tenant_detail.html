@@ -19,11 +19,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="update" />
         {% for field in edit_form %}
-        <div class="field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
-        </div>
+          {% include "includes/form_field.html" with field=field %}
         {% endfor %}
         <div class="form-actions flex">
           <button class="btn btn-lime" type="submit">Simpan perubahan</button>

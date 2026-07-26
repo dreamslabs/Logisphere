@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% block title %}Wave Pick — Logisphere{% endblock %}
+{% block page_title %}Outbound · Wave Picking{% endblock %}
+{% block page_sub %}Daftar pick gabungan · {{ total_lines }} baris{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-hd"><h2>DO aktif (ALLOCATED / PICKING)</h2></div>
+  <div class="card-bd">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>DO</th><th>Customer</th><th>SKU</th><th>Status</th><th>Qty</th></tr></thead>
+        <tbody>
+          {% for d in dos %}
+          <tr>
+            <td data-label="DO" class="mono">{{ d.do_no }}</td>
+            <td data-label="Customer">{{ d.sales_order.customer.name }}</td>
+            <td data-label="SKU">{{ d.sales_order.sku.code }}</td>
+            <td data-label="Status">{{ d.get_status_display }}</td>
+            <td data-label="Qty">{{ d.qty }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5">Tidak ada DO untuk wave pick.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="card" style="margin-top:1rem">
+  <div class="card-hd"><h2>Semua baris pick</h2></div>
+  <div class="card-bd">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>DO</th><th>QR</th><th>Pick</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+          <tr>
+            <td data-label="DO" class="mono">{{ line.delivery_order.do_no }}</td>
+            <td data-label="QR" class="mono">{{ line.unit.qr_code }}</td>
+            <td data-label="Pick">{{ line.pick_status }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="3">Kosong.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin-top:0.75rem">Gunakan halaman <a href="{% url 'outbound_pick' %}">Picking</a> untuk scan per DO.</p>
+  </div>
+</section>
+{% endblock %}

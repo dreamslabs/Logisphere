@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Karantina — Logisphere{% endblock %}
+{% block page_title %}WMS · Karantina FG{% endblock %}
+{% block page_sub %}Hold & release unit produksi{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Hold ke karantina</h2></div>
+    <div class="card-bd">
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="hold" />
+        {% for field in hold_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+        <button class="btn btn-sm" type="submit">Hold</button>
+      </form>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-hd"><h2>Release dari karantina</h2></div>
+    <div class="card-bd">
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="release" />
+        {% for field in release_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+        <button class="btn btn-lime btn-sm" type="submit">Release</button>
+      </form>
+    </div>
+  </section>
+</div>
+<section class="card" style="margin-top:1rem">
+  <div class="card-hd"><h2>Unit dalam karantina</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>QR</th><th>SKU</th><th>Level</th></tr></thead>
+        <tbody>
+          {% for u in units %}
+          <tr>
+            <td data-label="QR" class="mono">{{ u.qr_code }}</td>
+            <td data-label="SKU">{{ u.sku.code }}</td>
+            <td data-label="Level">{{ u.get_unit_level_display }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="3">Tidak ada unit karantina.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endblock %}

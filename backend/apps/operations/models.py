@@ -6,6 +6,13 @@ class ProductSKU(models.Model):
     code = models.CharField(max_length=32)
     name = models.CharField(max_length=120)
     stems_per_pack = models.PositiveSmallIntegerField(default=16)
+    unit_cost = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="HPP per bal (opsional) untuk laporan keuangan.",
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -289,6 +296,138 @@ class DeliveryOrderLine(models.Model):
 
     class Meta:
         unique_together = ("delivery_order", "unit")
+
+
+class ProofOfDelivery(models.Model):
+    class Status(models.TextChoices):
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        DISPUTED = "DISPUTED", "Disputed"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="pods")
+    delivery_order = models.OneToOneField(
+        DeliveryOrder,
+        on_delete=models.PROTECT,
+        related_name="pod",
+    )
+    received_at = models.DateTimeField()
+    receiver_name = models.CharField(max_length=120)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.CONFIRMED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-received_at"]
+
+    def __str__(self):
+        return f"POD {self.delivery_order.do_no}"
+
+
+class ReturnOrder(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        RECEIVED = "RECEIVED", "Received"
+        CLOSED = "CLOSED", "Closed"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="return_orders")
+    return_no = models.CharField(max_length=32)
+    delivery_order = models.ForeignKey(
+        DeliveryOrder,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="return_orders",
+    )
+    sales_order = models.ForeignKey(
+        SalesOrder,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="return_orders",
+    )
+    reason = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "return_no")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.return_no
+
+
+class ReturnOrderLine(models.Model):
+    class Condition(models.TextChoices):
+        GOOD = "GOOD", "Good"
+        DAMAGED = "DAMAGED", "Damaged"
+
+    return_order = models.ForeignKey(ReturnOrder, on_delete=models.CASCADE, related_name="lines")
+    unit = models.ForeignKey(PackagingUnit, on_delete=models.PROTECT, related_name="return_lines")
+    condition = models.CharField(max_length=16, choices=Condition.choices, default=Condition.GOOD)
+
+    class Meta:
+        unique_together = ("return_order", "unit")
+
+
+class StockAdjustment(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="stock_adjustments")
+    adj_no = models.CharField(max_length=32)
+    unit = models.ForeignKey(
+        PackagingUnit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="adjustments",
+    )
+    sku = models.ForeignKey(
+        ProductSKU,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="adjustments",
+    )
+    qty_delta = models.SmallIntegerField(default=0)
+    reason = models.CharField(max_length=120)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="stock_adjustments",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "adj_no")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.adj_no
+
+
+class OpsNotification(models.Model):
+    class Kind(models.TextChoices):
+        VARIANCE = "VARIANCE", "Variance"
+        LOW_STOCK = "LOW_STOCK", "Low stock"
+        GENERAL = "GENERAL", "General"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="ops_notifications")
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.GENERAL)
+    title = models.CharField(max_length=120)
+    message = models.CharField(max_length=500)
+    link_url = models.CharField(max_length=200, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["tenant", "is_read"], name="opsnotif_tenant_read_idx"),
+        ]
+
+    def __str__(self):
+        return self.title
 
 
 class HelpChatLog(models.Model):

@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% block title %}Keuangan — Logisphere{% endblock %}
+{% block page_title %}Keuangan · Ringkasan{% endblock %}
+{% block page_sub %}Estimasi nilai stok & revenue (HPP per SKU){% endblock %}
+
+{% block content %}
+<div class="grid grid-3 mb-1">
+  <div class="stat"><span>Nilai stok FG</span><strong>Rp {{ stock_value|floatformat:0 }}</strong></div>
+  <div class="stat"><span>Revenue (shipped)</span><strong>Rp {{ revenue|floatformat:0 }}</strong></div>
+  <div class="stat"><span>Bal SHIPPED</span><strong>{{ shipped }}</strong></div>
+</div>
+<section class="card">
+  <div class="card-hd"><h2>Per SKU</h2></div>
+  <div class="card-bd">
+    <p class="muted form-section-hint">Isi <strong>HPP per bal</strong> di Master SKU untuk akurasi laporan.</p>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>SKU</th><th>Avail (bal)</th><th>Nilai stok</th></tr></thead>
+        <tbody>
+          {% for row in stock_rows %}
+          <tr>
+            <td data-label="SKU">{{ row.sku.code }}</td>
+            <td data-label="Avail">{{ row.avail }}</td>
+            <td data-label="Nilai">Rp {{ row.value|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

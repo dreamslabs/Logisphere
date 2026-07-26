@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}Supply · {{ title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-bd">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}</div>{% endfor %}
+      <h3 class="mt-1">Baris PO</h3>
+      {{ line_formset.management_form }}
+      {% for f in line_formset %}
+      <div class="grid grid-2 mb-1">
+        <div class="field"><label>Bahan</label>{{ f.material }}</div>
+        <div class="field"><label>Qty</label>{{ f.qty_ordered }}</div>
+      </div>
+      {% endfor %}
+      <div class="form-actions flex">
+        <button class="btn btn-lime" type="submit">Simpan</button>
+        {% if po %}<button class="btn btn-ghost" name="action" value="delete" type="submit">Hapus PO</button>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'procurement_po_list' %}">Kembali</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

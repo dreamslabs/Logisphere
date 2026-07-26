@@ -4,6 +4,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import DeliveryOrder, DeliveryOrderLine, PackagingUnit, SalesOrder
+from .notifications import notify_low_stock
+from .policy import tenant_requires_putaway, tenant_uses_fifo
 
 
 def count_available_bals(tenant, sku):
@@ -13,6 +15,22 @@ def count_available_bals(tenant, sku):
         unit_level=PackagingUnit.Level.BAL,
         status=PackagingUnit.Status.AVAILABLE,
     ).count()
+
+
+def _available_units_queryset(tenant, sku):
+    qs = PackagingUnit.objects.filter(
+        tenant=tenant,
+        sku=sku,
+        unit_level=PackagingUnit.Level.BAL,
+        status=PackagingUnit.Status.AVAILABLE,
+    )
+    if tenant_requires_putaway(tenant):
+        qs = qs.filter(location__isnull=False)
+    if tenant_uses_fifo(tenant):
+        qs = qs.order_by("created_at", "id")
+    else:
+        qs = qs.order_by("id")
+    return qs
 
 
 @transaction.atomic
@@ -25,18 +43,15 @@ def allocate_delivery_order(do):
         sync_do_line_statuses(do)
         return True, None
 
-    units = list(
-        PackagingUnit.objects.filter(
-            tenant=tenant,
-            sku=so.sku,
-            unit_level=PackagingUnit.Level.BAL,
-            status=PackagingUnit.Status.AVAILABLE,
-        ).order_by("id")[:needed]
-    )
+    units = list(_available_units_queryset(tenant, so.sku)[:needed])
     if len(units) < needed:
+        extra = ""
+        if tenant_requires_putaway(tenant):
+            extra = " (putaway/lokasi wajib aktif)"
+        notify_low_stock(tenant, so.sku.code, len(units))
         return False, (
             f"Stok AVAILABLE tidak cukup untuk SKU {so.sku.code}. "
-            f"Butuh {needed} bal, tersedia {len(units)}."
+            f"Butuh {needed} bal, tersedia {len(units)}{extra}."
         )
 
     for unit in units:

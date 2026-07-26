@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Karantina RM{% endblock %}
+{% block page_title %}Supply · Karantina RM{% endblock %}
+{% block page_sub %}Release lot setelah variance inbound{% endblock %}
+{% block content %}
+<a class="btn btn-ghost btn-sm mb-1" href="{% url 'inbound_rm_list' %}">← Inbound RM</a>
+<div class="table-wrap">
+  <table class="stack-table">
+    <thead><tr><th>Lot</th><th>Bahan</th><th>Qty</th><th>Alasan</th><th></th></tr></thead>
+    <tbody>
+      {% for lot in lots %}
+      <tr>
+        <td class="mono">{{ lot.lot_no }}</td>
+        <td>{{ lot.material.code }}</td>
+        <td>{{ lot.qty_on_hand }}</td>
+        <td>{{ lot.variance_reason }}</td>
+        <td>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="lot_id" value="{{ lot.pk }}" />
+            <input type="hidden" name="note" value="Disetujui supervisor" />
+            <button class="btn btn-sm btn-lime" type="submit">Release</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">Tidak ada lot karantina.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% paginate_bar page %}
+{% endblock %}

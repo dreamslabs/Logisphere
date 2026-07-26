@@ -18,6 +18,7 @@
 </div>
 {% endif %}
 
+{% if tenant_features.mes_qc or tenant_features.mes_packing %}
 {% if user|has_role:'qc_officer,packing_operator,tenant_owner,tenant_admin' %}
 <div class="nav-section" data-nav-section>
   <button type="button" class="nav-section-toggle" aria-expanded="false">
@@ -26,16 +27,18 @@
     <span class="nav-section-chevron" aria-hidden="true"></span>
   </button>
   <div class="nav-section-body">
-    {% if user|has_role:'qc_officer,tenant_owner,tenant_admin' %}
+    {% if tenant_features.mes_qc and user|has_role:'qc_officer,tenant_owner,tenant_admin' %}
     <a class="nav-link {% if request.resolver_match.url_name == 'mes_qc' %}active{% endif %}" href="{% url 'mes_qc' %}" title="Pelinting + QC"><span class="nav-icon">✓</span><span class="nav-text">Pelinting + QC</span></a>
     {% endif %}
-    {% if user|has_role:'packing_operator,tenant_owner,tenant_admin' %}
+    {% if tenant_features.mes_packing and user|has_role:'packing_operator,tenant_owner,tenant_admin' %}
     <a class="nav-link {% if request.resolver_match.url_name == 'mes_packing' %}active{% endif %}" href="{% url 'mes_packing' %}" title="Packing + QR"><span class="nav-icon">▦</span><span class="nav-text">Packing + QR</span></a>
     {% endif %}
   </div>
 </div>
 {% endif %}
+{% endif %}
 
+{% if tenant_features.inbound_fg or tenant_features.wms_putaway or tenant_features.wms_inquiry or tenant_features.wms_stock_opname or tenant_features.wms_rm_inventory_view or tenant_features.mes_quarantine %}
 {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
 <div class="nav-section" data-nav-section>
   <button type="button" class="nav-section-toggle" aria-expanded="false">
@@ -44,17 +47,30 @@
     <span class="nav-section-chevron" aria-hidden="true"></span>
   </button>
   <div class="nav-section-body">
-    {% if not current_tenant or current_tenant.module_inbound_enabled %}
-    {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
+    {% if tenant_features.inbound_fg and user|has_role:'warehouse,tenant_owner,tenant_admin' %}
     <a class="nav-link {% if request.resolver_match.url_name == 'wms_inbound' %}active{% endif %}" href="{% url 'wms_inbound' %}" title="Inbound FG"><span class="nav-icon">↓</span><span class="nav-text">Inbound FG</span></a>
     {% endif %}
-    {% endif %}
+    {% if tenant_features.wms_putaway %}
     <a class="nav-link {% if request.resolver_match.url_name == 'wms_putaway' %}active{% endif %}" href="{% url 'wms_putaway' %}" title="Putaway"><span class="nav-icon">⇢</span><span class="nav-text">Putaway</span></a>
+    {% endif %}
+    {% if tenant_features.wms_inquiry %}
     <a class="nav-link {% if request.resolver_match.url_name == 'wms_inquiry' %}active{% endif %}" href="{% url 'wms_inquiry' %}" title="Inquiry QR"><span class="nav-icon">⌕</span><span class="nav-text">Inquiry QR</span></a>
+    {% endif %}
+    {% if tenant_features.wms_stock_opname %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_stock_opname' %}active{% endif %}" href="{% url 'wms_stock_opname' %}" title="Stock opname"><span class="nav-icon">☰</span><span class="nav-text">Stock opname</span></a>
+    {% endif %}
+    {% if tenant_features.wms_rm_inventory_view %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_rm_inventory' %}active{% endif %}" href="{% url 'wms_rm_inventory' %}" title="Inventori RM"><span class="nav-icon">▤</span><span class="nav-text">Inventori RM</span></a>
+    {% endif %}
+    {% if tenant_features.mes_quarantine %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'wms_quarantine' %}active{% endif %}" href="{% url 'wms_quarantine' %}" title="Karantina FG"><span class="nav-icon">⛔</span><span class="nav-text">Karantina</span></a>
+    {% endif %}
   </div>
 </div>
 {% endif %}
+{% endif %}
 
+{% if tenant_features.outbound_so or tenant_features.outbound_pick or tenant_features.outbound_load or tenant_features.outbound_ship or tenant_features.outbound_pod or tenant_features.outbound_return or tenant_features.outbound_wave %}
 {% if user|has_role:'logistics,tenant_owner,tenant_admin' %}
 <div class="nav-section" data-nav-section>
   <button type="button" class="nav-section-toggle" aria-expanded="false">
@@ -63,10 +79,73 @@
     <span class="nav-section-chevron" aria-hidden="true"></span>
   </button>
   <div class="nav-section-body">
+    {% if tenant_features.outbound_so %}
     <a class="nav-link {% if request.resolver_match.url_name == 'outbound_so' %}active{% endif %}" href="{% url 'outbound_so' %}" title="SO / DO"><span class="nav-icon">≡</span><span class="nav-text">SO / DO</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_pick %}
     <a class="nav-link {% if request.resolver_match.url_name == 'outbound_pick' %}active{% endif %}" href="{% url 'outbound_pick' %}" title="Picking"><span class="nav-icon">☑</span><span class="nav-text">Picking</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_load %}
     <a class="nav-link {% if request.resolver_match.url_name == 'outbound_load' %}active{% endif %}" href="{% url 'outbound_load' %}" title="Load Scan"><span class="nav-icon">⛟</span><span class="nav-text">Load Scan</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_ship %}
     <a class="nav-link {% if request.resolver_match.url_name == 'outbound_ship' %}active{% endif %}" href="{% url 'outbound_ship' %}" title="Confirm Ship"><span class="nav-icon">➜</span><span class="nav-text">Confirm Ship</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_pod %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_pod' %}active{% endif %}" href="{% url 'outbound_pod' %}" title="POD"><span class="nav-icon">✓</span><span class="nav-text">POD</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_return %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_return' %}active{% endif %}" href="{% url 'outbound_return' %}" title="Retur"><span class="nav-icon">↩</span><span class="nav-text">Retur</span></a>
+    {% endif %}
+    {% if tenant_features.outbound_wave %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'outbound_wave' %}active{% endif %}" href="{% url 'outbound_wave' %}" title="Wave pick"><span class="nav-icon">≡</span><span class="nav-text">Wave pick</span></a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if tenant_features.finance_summary %}
+{% if user|has_role:'tenant_owner,tenant_admin,logistics' %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">Rp</span>
+    <span class="nav-section-title">Keuangan</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    <a class="nav-link {% if request.resolver_match.url_name == 'finance_summary' %}active{% endif %}" href="{% url 'finance_summary' %}" title="Ringkasan"><span class="nav-icon nav-icon-rp">Rp</span><span class="nav-text">Ringkasan HPP</span></a>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if any_supply_enabled %}
+<div class="nav-section" data-nav-section>
+  <button type="button" class="nav-section-toggle" aria-expanded="false">
+    <span class="nav-section-icon" aria-hidden="true">⊞</span>
+    <span class="nav-section-title">Supply</span>
+    <span class="nav-section-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="nav-section-body">
+    {% if tenant_features.procurement_po and user|has_role:'tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if 'procurement_po' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'procurement_po_list' %}" title="PO / ASN"><span class="nav-icon">⊞</span><span class="nav-text">PO / ASN</span></a>
+    {% endif %}
+    {% if tenant_features.procurement_request and user|has_role:'tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'procurement_request_list' or request.resolver_match.url_name == 'procurement_request_create' %}active{% endif %}" href="{% url 'procurement_request_list' %}" title="Permintaan bahan"><span class="nav-icon">📝</span><span class="nav-text">Permintaan bahan</span></a>
+    {% endif %}
+    {% if tenant_features.procurement_material and user|has_role:'tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'procurement_material_list' %}active{% endif %}" href="{% url 'procurement_material_list' %}" title="Master bahan"><span class="nav-icon">▤</span><span class="nav-text">Master bahan</span></a>
+    {% endif %}
+    {% if tenant_features.inbound_rm and user|has_role:'warehouse,tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if 'inbound_rm' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'inbound_rm_list' %}" title="Inbound RM"><span class="nav-icon">↓</span><span class="nav-text">Inbound RM</span></a>
+    {% endif %}
+    {% if tenant_features.label_inbound and user|has_role:'tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if 'label_inbound' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'label_inbound_list' %}" title="Inbound pita"><span class="nav-icon">▣</span><span class="nav-text">Inbound pita</span></a>
+    {% endif %}
+    {% if tenant_features.material_issue and user|has_role:'qc_officer,tenant_owner,tenant_admin,platform_admin' %}
+    <a class="nav-link {% if 'material_issue' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'material_issue_list' %}" title="Material issue"><span class="nav-icon">⇢</span><span class="nav-text">Material issue</span></a>
+    {% endif %}
   </div>
 </div>
 {% endif %}
@@ -112,6 +191,11 @@
   </button>
   <div class="nav-section-body">
     <a class="nav-link {% if request.resolver_match.url_name == 'help_center' %}active{% endif %}" href="{% url 'help_center' %}" title="Bantuan &amp; FAQ"><span class="nav-icon">?</span><span class="nav-text">Bantuan &amp; FAQ</span></a>
+    {% if tenant_features.ops_notifications %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'ops_notifications' %}active{% endif %}" href="{% url 'ops_notifications' %}" title="Notifikasi ops">
+      <span class="nav-icon">!</span><span class="nav-text">Notifikasi{% if ops_unread_count %} ({{ ops_unread_count }}){% endif %}</span>
+    </a>
+    {% endif %}
     {% if user|has_role:'auditor' %}
     <a class="nav-link {% if request.resolver_match.url_name == 'portal_audit' %}active{% endif %}" href="{% url 'portal_audit' %}" title="Portal Audit"><span class="nav-icon">◉</span><span class="nav-text">Portal Audit</span></a>
     {% endif %}

@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Retur — Logisphere{% endblock %}
+{% block page_title %}Outbound · Retur / RMA{% endblock %}
+{% block page_sub %}Barang kembali dari customer{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Buat retur</h2></div>
+    <div class="card-bd">
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create" />
+        {% for field in create_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+        <button class="btn btn-lime" type="submit">Buat dokumen retur</button>
+      </form>
+    </div>
+  </section>
+  {% if active_return %}
+  <section class="card">
+    <div class="card-hd"><h2>Scan retur · {{ active_return.return_no }}</h2></div>
+    <div class="card-bd">
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="scan" />
+        <input type="hidden" name="return_id" value="{{ active_return.pk }}" />
+        {% for field in scan_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+        <button class="btn btn-sm" type="submit">Terima scan</button>
+      </form>
+      <ul class="status-list" style="margin-top:1rem">
+        {% for line in lines %}
+        <li><span class="mono">{{ line.unit.qr_code }}</span><strong>{{ line.get_condition_display }}</strong></li>
+        {% empty %}<li class="muted">Belum ada bal di-scan.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+</div>
+<section class="card" style="margin-top:1rem">
+  <div class="card-hd"><h2>Riwayat retur</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>No</th><th>DO</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {% for r in returns %}
+          <tr>
+            <td data-label="No" class="mono">{{ r.return_no }}</td>
+            <td data-label="DO">{{ r.delivery_order.do_no|default:"—" }}</td>
+            <td data-label="Status">{{ r.get_status_display }}</td>
+            <td data-label="Aksi"><a class="btn btn-ghost btn-sm" href="?return_id={{ r.pk }}">Buka</a></td>
+          </tr>
+          {% empty %}<tr><td colspan="4">Belum ada retur.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endblock %}

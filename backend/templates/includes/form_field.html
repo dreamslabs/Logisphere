@@ -1,0 +1,19 @@
+{% if field.field.widget.input_type == "checkbox" %}
+<div class="field module-toggle">
+  <label class="toggle-row" for="{{ field.id_for_label }}">
+    {{ field }}
+    <span>
+      <strong>{{ field.label }}</strong>
+      {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+    </span>
+  </label>
+  {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+</div>
+{% else %}
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+  {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+</div>
+{% endif %}

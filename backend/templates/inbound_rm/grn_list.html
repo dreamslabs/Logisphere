@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Inbound RM{% endblock %}
+{% block page_title %}Supply · Inbound RM{% endblock %}
+{% block page_sub %}GRN bahan baku · variance & karantina otomatis{% endblock %}
+{% block content %}
+<div class="form-actions flex mb-1">
+  <a class="btn btn-ghost" href="{% url 'inbound_rm_quarantine' %}">Karantina RM</a>
+  <a class="btn btn-ghost" href="{% url 'procurement_po_list' %}">PO</a>
+</div>
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Receive ke gudang RM</h2></div>
+    <div class="card-bd">
+      {% for po in po_qs %}
+      <details class="mb-1" open>
+        <summary class="mono"><strong>{{ po.po_no }}</strong> · {{ po.supplier.name }}</summary>
+        {% for line in po.lines.all %}
+        <form method="post" class="mt-1" data-qr-scan-form data-qr-scan-auto-submit>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="receive" />
+          <input type="hidden" name="po_id" value="{{ po.pk }}" />
+          <input type="hidden" name="po_line_id" value="{{ line.pk }}" />
+          <p class="muted">{{ line.material.code }} — sisa {{ line.qty_ordered|floatformat:3 }} {{ line.material.unit }}</p>
+          <div class="field"><label>Lot</label><input class="input qr-scan-input" name="lot_no" data-qr-scan autocomplete="off" required /></div>
+          <div class="field"><label>Qty</label><input class="input" name="qty_received" type="number" step="0.001" required /></div>
+          <div class="field"><label>Lokasi</label><input class="input qr-scan-input" name="location_code" data-qr-scan data-qr-scan-location="true" autocomplete="off" /></div>
+          <button class="btn btn-lime btn-sm" type="submit">Receive baris ini</button>
+        </form>
+        {% endfor %}
+      </details>
+      {% empty %}<p class="muted">Tidak ada PO disetujui untuk diterima. Buat & setujui PO di Procurement.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-hd"><h2>Riwayat GRN</h2></div>
+    <div class="card-bd">
+      <div class="table-wrap">
+        <table class="stack-table cols-3">
+          <thead><tr><th>GRN</th><th>PO</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for g in grns %}
+            <tr>
+              <td class="mono">{{ g.grn_no }}</td>
+              <td>{{ g.purchase_order.po_no }}</td>
+              <td><span class="badge {% if g.status == 'VARIANCE_HOLD' %}badge-warn{% endif %}">{{ g.get_status_display }}</span></td>
+            </tr>
+            {% empty %}<tr><td colspan="3" class="muted">Belum ada GRN.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% paginate_bar page %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% block title %}Permintaan Bahan{% endblock %}
+{% block page_title %}Supply · Permintaan bahan baku{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-bd">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}<div class="field"><label>{{ field.label }}</label>{{ field }}</div>{% endfor %}
+      <h3 class="mt-1">Kebutuhan</h3>
+      {{ line_formset.management_form }}
+      {% for f in line_formset %}
+      <div class="grid grid-2 mb-1">
+        <div class="field">{{ f.material }}</div>
+        <div class="field">{{ f.qty_requested }}</div>
+      </div>
+      {% endfor %}
+      <div class="form-actions flex">
+        <button class="btn btn-lime" type="submit" name="submit_action" value="save">Simpan draft</button>
+        <button class="btn" type="submit" name="submit_action" value="submit">Ajukan</button>
+        <a class="btn btn-ghost" href="{% url 'procurement_request_list' %}">Kembali</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

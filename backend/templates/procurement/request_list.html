@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Permintaan Bahan{% endblock %}
+{% block page_title %}Supply · Permintaan Bahan{% endblock %}
+{% block page_sub %}Owner / admin mengajukan kebutuhan bahan pabrik{% endblock %}
+{% block content %}
+<div class="form-actions flex mb-1">
+  <a class="btn btn-lime" href="{% url 'procurement_request_create' %}">+ Permintaan baru</a>
+  <a class="btn btn-ghost" href="{% url 'procurement_po_list' %}">PO</a>
+</div>
+<form class="filter-bar" method="get">
+  <div class="field" style="margin:0"><input name="q" value="{{ filters.q }}" /></div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+</form>
+<div class="table-wrap mt-1">
+  <table class="stack-table">
+    <thead><tr><th>No</th><th>Status</th><th>Pemohon</th><th>PO</th><th>Aksi</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+      <tr>
+        <td data-label="No" class="mono">{{ r.request_no }}</td>
+        <td data-label="Status"><span class="badge">{{ r.get_status_display }}</span></td>
+        <td data-label="Pemohon">{{ r.requested_by.username }}</td>
+        <td data-label="PO">{% if r.purchase_order %}{{ r.purchase_order.po_no }}{% else %}—{% endif %}</td>
+        <td data-label="Aksi">
+          {% if r.status == 'SUBMITTED' or r.status == 'APPROVED' %}
+          <form method="post" action="{% url 'procurement_request_approve' r.pk %}" class="inline-flex gap-sm">
+            {% csrf_token %}
+            {% if r.status == 'SUBMITTED' %}
+            <button class="btn btn-sm" name="action" value="approve" type="submit">Setujui</button>
+            <button class="btn btn-ghost btn-sm" name="action" value="reject" type="submit">Tolak</button>
+            {% endif %}
+            {% if r.status == 'APPROVED' %}
+            <select name="supplier_id" class="input" style="max-width:140px">
+              {% for s in r.tenant.suppliers.all %}
+              <option value="{{ s.pk }}">{{ s.name }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-sm" name="action" value="to_po" type="submit">Buat PO</button>
+            {% endif %}
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">Belum ada permintaan.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% paginate_bar page %}
+{% endblock %}

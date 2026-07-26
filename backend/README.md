@@ -7,6 +7,8 @@ Aplikasi MES + WMS multi-tenant dengan Django 5, SQLite (sementara), dan Docker.
 | Dokumen | Isi |
 | :--- | :--- |
 | [FLOW.md](./FLOW.md) | Alur MES→WMS→Outbound, state machine, status implementasi |
+| [STATUS.md](./STATUS.md) | **Sudah vs belum** — gap bisnis & roadmap |
+| [UI_GUIDELINES.md](./UI_GUIDELINES.md) | Pedoman UI — hindari duplikasi kontrol |
 | [FIELD.md](./FIELD.md) | Peta CRUD operasional per role (lapangan & admin) |
 | [OWNER.md](./OWNER.md) | Panduan owner: cabang, tim, tagihan, onboarding |
 | `/help/` → **Owner Pabrik** | FAQ interaktif + chatbot bantuan |
@@ -75,6 +77,16 @@ python manage.py runserver 0.0.0.0:8000
 - **Filter diterapkan dulu**, baru paginasi — parameter filter (`q`, `status`, dll.) **tidak hilang** saat pindah halaman
 - Tombol **Reset** mengembalikan filter tanpa mengubah pagination logic
 
+## Scan lapangan (kamera / PDA / scanner gun)
+
+Halaman inbound, putaway, inquiry, pick, dan load mendukung:
+
+- **Scanner gun (keyboard wedge):** field scan auto-fokus → scan → Enter mengirim form
+- **Kamera / PDA:** ikon kamera di samping field → scan QR via kamera belakang
+- Putaway: scan QR bal → scan lokasi → Enter
+
+Detail: [STATUS.md](./STATUS.md) § Scan lapangan.
+
 ## CRUD (status per modul)
 
 | Modul | Create | Read | Update | Delete |
@@ -95,9 +107,22 @@ python manage.py runserver 0.0.0.0:8000
 | Cabang (owner) | ✅ | ✅ + pagination | ✅ | — |
 | Tim pekerja (owner) | ✅ | ✅ | ✅ penempatan | ✅ nonaktif |
 | Bantuan & FAQ | — | ✅ panduan per modul | — | — |
-| Supplier | — | — | — | — (Django Admin) |
+| Supplier | ✅* | ✅ | ✅ | ✅ |
 
 Detail per role: [FIELD.md](./FIELD.md). Koreksi edge case: **Django Admin** (`/admin/`).
+
+## Modul Supply (microservice Django)
+
+Empat app terpisah — owner bisa **nonaktifkan per cabang** (default: mati):
+
+| Modul | App | URL |
+| :--- | :--- | :--- |
+| PO / permintaan bahan | `apps.procurement` | `/supply/po/`, `/supply/permintaan/` |
+| Inbound RM + karantina | `apps.inbound_rm` | `/supply/inbound-rm/` |
+| Inbound pita Bea Cukai | `apps.label_inbound` | `/supply/pita/` |
+| Material issue | `apps.material_issue` | `/supply/issue/` |
+
+Aktifkan di **Master Lokasi → Pengaturan modul** atau edit cabang owner. Matikan global via `.env` (`LS_MODULE_*`). Lihat [STATUS.md](./STATUS.md).
 
 ## Data demo (`seed_demo`)
 

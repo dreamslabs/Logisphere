@@ -148,6 +148,12 @@ class Command(BaseCommand):
                     fifo_policy=True,
                     putaway_required=True,
                     variance_tolerance_pct=Decimal("2.00"),
+                    module_inbound_enabled=True,
+                    module_procurement_enabled=True,
+                    module_inbound_rm_enabled=True,
+                    module_label_inbound_enabled=True,
+                    module_material_issue_enabled=True,
+                    feature_flags={},
                 )
                 TenantMembership.objects.create(
                     user=owner,

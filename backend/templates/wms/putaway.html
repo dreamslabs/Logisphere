@@ -9,7 +9,7 @@
   <section class="card">
     <div class="card-hd"><h2>Konfirmasi putaway</h2></div>
     <div class="card-bd">
-      <form method="post">
+      <form method="post" data-qr-scan-form data-qr-scan-auto-submit>
         {% csrf_token %}
         <div class="field"><label>{{ confirm_form.qr_code.label }}</label>{{ confirm_form.qr_code }}</div>
         <div class="field"><label>{{ confirm_form.location_code.label }}</label>{{ confirm_form.location_code }}</div>

@@ -9,7 +9,7 @@
   <section class="card">
     <div class="card-hd"><h2>Scan receive Bal</h2></div>
     <div class="card-bd">
-      <form method="post">
+      <form method="post" data-qr-scan-form data-qr-scan-auto-submit>
         {% csrf_token %}
         <div class="field"><label>{{ receive_form.qr_code.label }}</label>{{ receive_form.qr_code }}</div>
         <button class="btn btn-lime btn-block" type="submit">Receive</button>

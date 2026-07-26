@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Material Issue{% endblock %}
+{% block page_title %}Supply · Material Issue{% endblock %}
+{% block page_sub %}Issue bahan baku ke batch produksi{% endblock %}
+{% block content %}
+<a class="btn btn-lime mb-1" href="{% url 'material_issue_create' %}">+ Issue baru</a>
+<div class="table-wrap">
+  <table class="stack-table">
+    <thead><tr><th>No</th><th>Batch</th><th>Status</th><th>Petugas</th><th></th></tr></thead>
+    <tbody>
+      {% for i in issues %}
+      <tr>
+        <td class="mono">{{ i.issue_no }}</td>
+        <td>{{ i.batch.batch_no }}</td>
+        <td><span class="badge">{{ i.get_status_display }}</span></td>
+        <td>{{ i.issued_by.username }}</td>
+        <td>
+          {% if i.status == 'DRAFT' %}
+          <form method="post" action="{% url 'material_issue_post' i.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">Post</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">Belum ada issue.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% paginate_bar page %}
+{% endblock %}

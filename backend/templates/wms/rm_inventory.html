@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Inventori RM — Logisphere{% endblock %}
+{% block page_title %}WMS · Inventori RM{% endblock %}
+{% block page_sub %}Lot bahan baku di gudang{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-hd"><h2>Lot bahan baku</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <form class="filter-bar" method="get">
+      <div class="field" style="margin:0"><label>Cari</label><input name="q" value="{{ filters.q }}" placeholder="lot / kode bahan" /></div>
+      <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button></div>
+    </form>
+    {% if page_obj %}
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>Lot</th><th>Bahan</th><th>Qty avail</th><th>Status</th><th>Lokasi</th></tr></thead>
+        <tbody>
+          {% for lot in lots %}
+          <tr>
+            <td data-label="Lot" class="mono">{{ lot.lot_no }}</td>
+            <td data-label="Bahan">{{ lot.material.code }}</td>
+            <td data-label="Qty">{{ lot.qty_available }}</td>
+            <td data-label="Status">{{ lot.get_status_display }}</td>
+            <td data-label="Lokasi">{{ lot.location.code|default:"—" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5">Tidak ada lot RM.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar page_obj %}
+    {% else %}
+    <p class="muted">Modul inbound RM tidak tersedia.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

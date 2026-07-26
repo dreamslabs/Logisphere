@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
 {% block title %}{{ tenant.name }} — Cabang{% endblock %}
 {% block page_title %}Kelola · {{ tenant.name }}{% endblock %}
-{% block page_sub %}Edit profil cabang dan pengaturan modul{% endblock %}
+{% block page_sub %}Edit profil cabang · modul di Master Lokasi{% endblock %}
 
 {% block content %}
 <div class="grid grid-3 mb-1">
@@ -14,20 +14,23 @@
   <section class="card">
     <div class="card-hd"><h2>Profil cabang</h2></div>
     <div class="card-bd">
-      <form method="post">
+      <form method="post" class="branch-edit-form">
         {% csrf_token %}
         {% for field in edit_form %}
-        <div class="field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
-        </div>
+          {% include "includes/form_field.html" with field=field %}
         {% endfor %}
         <div class="form-actions flex">
           <button class="btn btn-lime" type="submit">Simpan</button>
           <a class="btn btn-ghost" href="{% url 'owner_branches' %}">Kembali</a>
         </div>
       </form>
+      {% if can_archive and tenant.is_active %}
+      <form method="post" class="inline-form" style="margin-top:0.75rem" onsubmit="return confirm('Nonaktifkan cabang ini?')">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="archive" />
+        <button class="btn btn-ghost btn-sm" type="submit">Arsip / nonaktifkan cabang</button>
+      </form>
+      {% endif %}
     </div>
   </section>
 

@@ -14,7 +14,51 @@ from apps.billing.services import (
     summarize_ledgers,
     sync_all_ledgers,
 )
+from apps.operations.listing import paginate, query_string
 from apps.tenants.decorators import owner_required, platform_required
+from apps.tenants.models import Tenant
+from apps.tenants.utils import get_owner_branches
+
+
+def _filter_ledgers(request, qs, *, tenant_param="branch"):
+    period = request.GET.get("period", "").strip()
+    tenant_id = request.GET.get(tenant_param, "").strip()
+    status = request.GET.get("status", "").strip()
+
+    if period:
+        qs = qs.filter(period_label=period)
+    if tenant_id:
+        qs = qs.filter(tenant_id=tenant_id)
+    if status:
+        qs = qs.filter(status=status)
+
+    return qs, {
+        "period": period,
+        tenant_param: tenant_id,
+        "status": status,
+    }
+
+
+def _billing_list_context(request, ledgers_qs, *, tenant_param="branch", tenants=None, branches=None):
+    summary = summarize_ledgers(ledgers_qs)
+    periods = sorted(set(ledgers_qs.values_list("period_label", flat=True)), reverse=True)
+    filtered_qs, filters = _filter_ledgers(request, ledgers_qs, tenant_param=tenant_param)
+    page = paginate(request, filtered_qs, per_page=10)
+
+    ctx = {
+        "summary": summary,
+        "platform_rate": get_platform_rate(),
+        "query_string": query_string(request),
+        "filters": filters,
+        "periods": periods,
+        "ledgers": page.object_list,
+        "page": page,
+    }
+    if tenants is not None:
+        ctx["tenants"] = tenants
+    if branches is not None:
+        ctx["branches"] = branches
+    return ctx
 
 
 def _handle_ledger_action(request):
@@ -64,21 +108,24 @@ def platform_billing(request):
     auto_invoice_past_open_ledgers()
 
     config = PlatformBillingConfig.get_solo()
-    ledgers = (
+    ledgers_qs = (
         TenantBillingLedger.objects.select_related("tenant")
         .filter(tenant__is_active=True)
         .order_by("-period_label", "tenant__name")
     )
-    summary = summarize_ledgers(ledgers)
+    tenants = Tenant.objects.filter(is_active=True).order_by("name")
 
     return render(
         request,
         "platform/billing.html",
         {
             "config": config,
-            "ledgers": ledgers,
-            "summary": summary,
-            "platform_rate": get_platform_rate(),
+            **_billing_list_context(
+                request,
+                ledgers_qs,
+                tenant_param="tenant",
+                tenants=tenants,
+            ),
         },
     )
 
@@ -95,15 +142,16 @@ def owner_notifications_read(request):
 @owner_required
 def owner_billing(request):
     mark_notifications_read(request.user)
-    ledgers = list(get_owner_ledgers(request.user))
-    summary = summarize_ledgers(ledgers)
+    branches = get_owner_branches(request.user)
+    ledgers_qs = get_owner_ledgers(request.user)
 
     return render(
         request,
         "owner/billing.html",
-        {
-            "ledgers": ledgers,
-            "summary": summary,
-            "platform_rate": get_platform_rate(),
-        },
+        _billing_list_context(
+            request,
+            ledgers_qs,
+            tenant_param="branch",
+            branches=branches,
+        ),
     )

@@ -51,6 +51,9 @@
               <td data-label="Qty">{{ o.qty_shipped }}/{{ o.qty_ordered }}</td>
               <td data-label="Aksi" class="row-actions">
                 <a class="btn btn-ghost btn-sm" href="?edit={{ o.pk }}&{{ query_string }}">Edit</a>
+                {% if o.status == 'OPEN' or o.status == 'PARTIAL' %}
+                <a class="btn btn-sm" href="?so_for_do={{ o.pk }}#do-form">Buat DO</a>
+                {% endif %}
                 <form method="post" class="inline-form" onsubmit="return confirm('Hapus SO?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ o.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
               </td>
             </tr>
@@ -63,7 +66,7 @@
   </section>
 </div>
 
-<div class="grid grid-2 mt-1">
+<div class="grid grid-2 mt-1" id="do-form">
   <section class="card">
     <div class="card-hd"><h2>{% if do_edit_form %}Edit{% else %}Buat{% endif %} Delivery Order</h2></div>
     <div class="card-bd">

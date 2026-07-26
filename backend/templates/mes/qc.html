@@ -25,7 +25,7 @@
     </form>
     <div class="table-wrap" style="margin-top:0.75rem">
       <table class="stack-table">
-        <thead><tr><th>Batch</th><th>SKU</th><th>Lolos</th><th>Reject</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Batch</th><th>SKU</th><th>Lolos</th><th>Reject</th>{% if show_rm_consumption %}<th>Issue RM</th>{% endif %}<th>Aksi</th></tr></thead>
         <tbody>
           {% for b in batches %}
           <tr>
@@ -33,12 +33,21 @@
             <td data-label="SKU">{{ b.sku.code }}</td>
             <td data-label="Lolos">{{ b.qc_pass }}</td>
             <td data-label="Reject">{{ b.qc_reject }}</td>
+            {% if show_rm_consumption %}
+            <td data-label="Issue RM">
+              {% with issues=batch_issues.b.pk %}
+              {% if issues %}
+              {% for iss in issues %}<span class="mono">{{ iss.issue_no }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+              {% else %}—{% endif %}
+              {% endwith %}
+            </td>
+            {% endif %}
             <td data-label="Aksi" class="row-actions">
               <a class="btn btn-ghost btn-sm" href="?edit={{ b.pk }}&{{ query_string }}">Edit</a>
               <form method="post" class="inline-form" onsubmit="return confirm('Hapus batch ini?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ b.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
             </td>
           </tr>
-          {% empty %}<tr><td colspan="5">Tidak ada data.</td></tr>{% endfor %}
+          {% empty %}<tr><td colspan="{% if show_rm_consumption %}6{% else %}5{% endif %}">Tidak ada data.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>

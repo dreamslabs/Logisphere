@@ -72,29 +72,43 @@
     return shell && shell.classList.contains("sidebar-collapsed");
   }
 
+  function closeAllFlyouts(except) {
+    sections.forEach(function (section) {
+      if (section !== except && isCollapsed()) closeSection(section);
+    });
+    syncFlyoutShellClass();
+  }
+
+  function syncFlyoutShellClass() {
+    if (!shell) return;
+    var anyOpen =
+      isCollapsed() &&
+      Array.prototype.some.call(sections, function (section) {
+        return section.classList.contains("is-open");
+      });
+    shell.classList.toggle("nav-flyout-open", anyOpen);
+  }
+
   function openSection(section) {
     var toggle = section.querySelector(".nav-section-toggle");
     section.classList.add("is-open");
     if (toggle) toggle.setAttribute("aria-expanded", "true");
+    syncFlyoutShellClass();
   }
 
   function closeSection(section) {
     var toggle = section.querySelector(".nav-section-toggle");
     section.classList.remove("is-open");
     if (toggle) toggle.setAttribute("aria-expanded", "false");
-  }
-
-  function closeAllFlyouts(except) {
-    sections.forEach(function (section) {
-      if (section !== except && isCollapsed()) closeSection(section);
-    });
+    syncFlyoutShellClass();
   }
 
   sections.forEach(function (section) {
     var toggle = section.querySelector(".nav-section-toggle");
     if (!toggle) return;
 
-    if (section.querySelector(".nav-link.active")) {
+    // Accordion terbuka saat sidebar penuh; flyout tidak auto-buka saat sidebar ciut.
+    if (section.querySelector(".nav-link.active") && !isCollapsed()) {
       openSection(section);
     }
 
@@ -116,6 +130,39 @@
     if (!isCollapsed()) return;
     if (e.target.closest("[data-nav-section]")) return;
     closeAllFlyouts(null);
+  });
+
+  document.addEventListener("mousedown", function (e) {
+    if (!isCollapsed()) return;
+    if (e.target.closest(".sidebar")) {
+      if (
+        e.target.closest(".nav-section-body") ||
+        e.target.closest(".nav-section-toggle")
+      ) {
+        return;
+      }
+      closeAllFlyouts(null);
+      return;
+    }
+    closeAllFlyouts(null);
+  }, true);
+
+  document.querySelectorAll(".master-admin-links a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      closeAllFlyouts(null);
+    });
+  });
+
+  if (shell) {
+    shell.addEventListener("sidebar-collapse-change", function (e) {
+      if (e.detail && e.detail.collapsed) closeAllFlyouts(null);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    if (!isCollapsed()) {
+      shell.classList.remove("nav-flyout-open");
+    }
   });
 
   document.addEventListener("keydown", function (e) {

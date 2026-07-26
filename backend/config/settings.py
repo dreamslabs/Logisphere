@@ -24,6 +24,23 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 
+LOGISPHERE_MODULES = {
+    "procurement": os.environ.get("LS_MODULE_PROCUREMENT", "true").lower() == "true",
+    "inbound_rm": os.environ.get("LS_MODULE_INBOUND_RM", "true").lower() == "true",
+    "label_inbound": os.environ.get("LS_MODULE_LABEL_INBOUND", "true").lower() == "true",
+    "material_issue": os.environ.get("LS_MODULE_MATERIAL_ISSUE", "true").lower() == "true",
+}
+
+SUPPLY_CHAIN_APPS = []
+if LOGISPHERE_MODULES["procurement"]:
+    SUPPLY_CHAIN_APPS.append("apps.procurement")
+if LOGISPHERE_MODULES["inbound_rm"]:
+    SUPPLY_CHAIN_APPS.append("apps.inbound_rm")
+if LOGISPHERE_MODULES["label_inbound"]:
+    SUPPLY_CHAIN_APPS.append("apps.label_inbound")
+if LOGISPHERE_MODULES["material_issue"]:
+    SUPPLY_CHAIN_APPS.append("apps.material_issue")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -37,7 +54,7 @@ INSTALLED_APPS = [
     "apps.tenants",
     "apps.operations",
     "apps.billing",
-]
+] + SUPPLY_CHAIN_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -80,6 +97,17 @@ DATABASES = {
         "NAME": BASE_DIR / "data" / "db.sqlite3",
     }
 }
+
+if os.environ.get("DJANGO_DB_ENGINE") == "postgresql":
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("DJANGO_DB_NAME", "logisphere"),
+        "USER": os.environ.get("DJANGO_DB_USER", "logisphere"),
+        "PASSWORD": os.environ.get("DJANGO_DB_PASSWORD", ""),
+        "HOST": os.environ.get("DJANGO_DB_HOST", "localhost"),
+        "PORT": os.environ.get("DJANGO_DB_PORT", "5432"),
+        "CONN_MAX_AGE": 600,
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

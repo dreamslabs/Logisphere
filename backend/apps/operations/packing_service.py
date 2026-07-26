@@ -8,6 +8,7 @@ from .models import (
     ProductionBatch,
     RegulatoryLabel,
 )
+from .policy import tenant_uses_realistic_packing
 
 
 def tenant_qr_prefix(tenant):
@@ -52,62 +53,134 @@ def record_inbound_expectation(tenant, batch, bal_count):
     )
 
 
-@transaction.atomic
-def generate_packaging_hierarchy(tenant, batch, bal_count, apply_labels=False):
-    """Buat bungkus → slop → bal untuk satu batch QC."""
-    if bal_count <= 0:
-        return False, "Jumlah bal harus lebih dari 0.", []
+def _create_legacy_chain(tenant, sku, batch, prefix, label=None):
+    """Satu rantai bungkus → slop → bal (kompatibilitas data lama)."""
+    seq = _next_unit_seq(tenant, "BAL")
+    bungkus_seq = _next_unit_seq(tenant, "B")
+    slop_seq = _next_unit_seq(tenant, "S")
 
-    sku = batch.sku
-    prefix = tenant_qr_prefix(tenant)
-    created_bals = []
-    label_qs = None
-    if apply_labels:
-        label_qs = list(
-            RegulatoryLabel.objects.filter(
-                tenant=tenant,
-                status=RegulatoryLabel.Status.AVAILABLE,
-            ).order_by("seri_label")[:bal_count]
-        )
+    bungusz = PackagingUnit.objects.create(
+        tenant=tenant,
+        qr_code=f"{prefix}-B-{bungkus_seq:05d}",
+        sku=sku,
+        batch=batch,
+        unit_level=PackagingUnit.Level.BUNGKUS,
+        status=PackagingUnit.Status.IN_PRODUCTION,
+        regulatory_label=label,
+    )
+    slop = PackagingUnit.objects.create(
+        tenant=tenant,
+        qr_code=f"{prefix}-S-{slop_seq:05d}",
+        sku=sku,
+        batch=batch,
+        unit_level=PackagingUnit.Level.SLOP,
+        parent=bungusz,
+        status=PackagingUnit.Status.IN_PRODUCTION,
+    )
+    bal = PackagingUnit.objects.create(
+        tenant=tenant,
+        qr_code=f"{prefix}-BAL-{seq:05d}",
+        sku=sku,
+        batch=batch,
+        unit_level=PackagingUnit.Level.BAL,
+        parent=slop,
+        status=PackagingUnit.Status.PENDING_RECEIPT,
+    )
+    return bal
 
-    for _ in range(bal_count):
-        seq = _next_unit_seq(tenant, "BAL")
-        bungkus_seq = _next_unit_seq(tenant, "B")
+
+def _create_realistic_bal(tenant, sku, batch, prefix, label_qs, bungkus_per_slop, slop_per_bal):
+    """Satu bal dengan banyak slop dan bungkus (bal → slop → bungkus)."""
+    bal_seq = _next_unit_seq(tenant, "BAL")
+    bal = PackagingUnit.objects.create(
+        tenant=tenant,
+        qr_code=f"{prefix}-BAL-{bal_seq:05d}",
+        sku=sku,
+        batch=batch,
+        unit_level=PackagingUnit.Level.BAL,
+        status=PackagingUnit.Status.PENDING_RECEIPT,
+    )
+
+    for _ in range(slop_per_bal):
         slop_seq = _next_unit_seq(tenant, "S")
-
-        label = None
-        if label_qs:
-            label = label_qs.pop(0)
-            label.status = RegulatoryLabel.Status.APPLIED
-            label.save(update_fields=["status"])
-
-        bungusz = PackagingUnit.objects.create(
-            tenant=tenant,
-            qr_code=f"{prefix}-B-{bungusz_seq:05d}",
-            sku=sku,
-            batch=batch,
-            unit_level=PackagingUnit.Level.BUNGKUS,
-            status=PackagingUnit.Status.IN_PRODUCTION,
-            regulatory_label=label,
-        )
         slop = PackagingUnit.objects.create(
             tenant=tenant,
             qr_code=f"{prefix}-S-{slop_seq:05d}",
             sku=sku,
             batch=batch,
             unit_level=PackagingUnit.Level.SLOP,
-            parent=bungusz,
+            parent=bal,
             status=PackagingUnit.Status.IN_PRODUCTION,
         )
-        bal = PackagingUnit.objects.create(
-            tenant=tenant,
-            qr_code=f"{prefix}-BAL-{seq:05d}",
-            sku=sku,
-            batch=batch,
-            unit_level=PackagingUnit.Level.BAL,
-            parent=slop,
-            status=PackagingUnit.Status.PENDING_RECEIPT,
+        for _ in range(bungkus_per_slop):
+            bungkus_seq = _next_unit_seq(tenant, "B")
+            label = label_qs.pop(0) if label_qs else None
+            if label:
+                label.status = RegulatoryLabel.Status.APPLIED
+                label.save(update_fields=["status"])
+            PackagingUnit.objects.create(
+                tenant=tenant,
+                qr_code=f"{prefix}-B-{bungkus_seq:05d}",
+                sku=sku,
+                batch=batch,
+                unit_level=PackagingUnit.Level.BUNGKUS,
+                parent=slop,
+                status=PackagingUnit.Status.IN_PRODUCTION,
+                regulatory_label=label,
+            )
+    return bal
+
+
+@transaction.atomic
+def generate_packaging_hierarchy(tenant, batch, bal_count, apply_labels=False):
+    """Buat hierarki QR untuk satu batch QC."""
+    if bal_count <= 0:
+        return False, "Jumlah bal harus lebih dari 0.", []
+
+    sku = batch.sku
+    prefix = tenant_qr_prefix(tenant)
+    created_bals = []
+    realistic = tenant_uses_realistic_packing(tenant)
+    bungkus_per_slop = max(1, int(tenant.packing_bungkus_per_slop or 10))
+    slop_per_bal = max(1, int(tenant.packing_slop_per_bal or 20))
+
+    label_qs = None
+    if apply_labels:
+        labels_needed = bal_count
+        if realistic:
+            labels_needed = bal_count * slop_per_bal * bungkus_per_slop
+        label_qs = list(
+            RegulatoryLabel.objects.filter(
+                tenant=tenant,
+                status=RegulatoryLabel.Status.AVAILABLE,
+            ).order_by("seri_label")[:labels_needed]
         )
+        if len(label_qs) < labels_needed:
+            return False, (
+                f"Pita cukai tidak cukup. Butuh {labels_needed}, tersedia {len(label_qs)}."
+            ), []
+
+    for _ in range(bal_count):
+        if realistic:
+            bal = _create_realistic_bal(
+                tenant,
+                sku,
+                batch,
+                prefix,
+                list(label_qs) if label_qs else None,
+                bungkus_per_slop,
+                slop_per_bal,
+            )
+            if label_qs:
+                consumed = slop_per_bal * bungkus_per_slop
+                label_qs = label_qs[consumed:]
+        else:
+            label = None
+            if label_qs:
+                label = label_qs.pop(0)
+                label.status = RegulatoryLabel.Status.APPLIED
+                label.save(update_fields=["status"])
+            bal = _create_legacy_chain(tenant, sku, batch, prefix, label)
         created_bals.append(bal)
 
     record_inbound_expectation(tenant, batch, bal_count)

@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Sum, ProtectedError
 from django.http import JsonResponse
@@ -8,13 +9,15 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.contrib.auth.decorators import login_required
 import json
 
-from apps.tenants.forms import TenantModuleForm
+from apps.tenants.forms import TenantFeatureForm, TenantPolicyForm
 from apps.tenants.middleware import get_request_tenant
 from apps.tenants.supply_delegation import user_can_manage_supply
 
 from apps.accounts.models import User
 
-from .decorators import ADMIN_ROLES, AUDITOR_ROLES, MES_ROLES, OUTBOUND_ROLES, WMS_ROLES, module_required, role_required
+from apps.tenants.module_registry import feature_required, tenant_feature_enabled
+
+from .decorators import ADMIN_ROLES, AUDITOR_ROLES, MES_ROLES, OUTBOUND_ROLES, WMS_ROLES, role_required
 from apps.tenants.platform_dashboard import build_platform_dashboard
 from .staff_dashboard import build_staff_dashboard, resolve_dashboard_route
 from .delivery_orders import (
@@ -87,10 +90,11 @@ def dashboard(request):
     return render(request, "dashboard/staff.html", build_staff_dashboard(user, tenant))
 
 
+@feature_required("mes_qc")
 @role_required(*MES_ROLES, *ADMIN_ROLES)
 def mes_qc(request):
     tenant = get_request_tenant(request)
-    form = ProductionBatchForm(tenant=tenant)
+    form = ProductionBatchForm(tenant=tenant, user=request.user)
     edit_form = None
     edit_obj = None
 
@@ -112,7 +116,7 @@ def mes_qc(request):
                 edit_form.save()
                 messages.success(request, f"Batch {edit_obj.batch_no} diperbarui.")
                 return redirect("mes_qc")
-            form = ProductionBatchForm(tenant=tenant)
+            form = ProductionBatchForm(tenant=tenant, user=request.user)
             messages.error(request, "Gagal memperbarui batch.")
         elif action == "delete":
             obj = get_object_or_404(ProductionBatch, pk=request.POST.get("pk"), tenant=tenant)
@@ -136,6 +140,23 @@ def mes_qc(request):
         qs = qs.filter(sku_id=sku_id)
     page_obj = paginate(request, qs.order_by("-created_at"), per_page=5)
 
+    show_rm = tenant_feature_enabled(tenant, "mes_rm_consumption")
+    batch_issues = {}
+    if show_rm:
+        try:
+            from apps.material_issue.models import MaterialIssue
+
+            for batch in page_obj.object_list:
+                issues = MaterialIssue.objects.filter(
+                    tenant=tenant,
+                    batch=batch,
+                    status=MaterialIssue.Status.POSTED,
+                ).prefetch_related("lines__lot__material")
+                if issues.exists():
+                    batch_issues[batch.pk] = issues
+        except ImportError:
+            show_rm = False
+
     return render(
         request,
         "mes/qc.html",
@@ -147,11 +168,14 @@ def mes_qc(request):
             page_obj=page_obj,
             batches=page_obj.object_list,
             skus=ProductSKU.objects.filter(tenant=tenant, is_active=True),
+            show_rm_consumption=show_rm,
+            batch_issues=batch_issues,
             filters={"q": search, "shift": shift, "sku": sku_id},
         ),
     )
 
 
+@feature_required("mes_packing")
 @role_required(*MES_ROLES, *ADMIN_ROLES)
 def mes_packing(request):
     tenant = get_request_tenant(request)
@@ -257,7 +281,7 @@ def mes_packing(request):
     )
 
 
-@module_required("inbound")
+@feature_required("inbound_fg")
 @role_required(*WMS_ROLES, *ADMIN_ROLES)
 def wms_inbound(request):
     tenant = get_request_tenant(request)
@@ -311,6 +335,7 @@ def wms_inbound(request):
     )
 
 
+@feature_required("wms_putaway")
 @role_required(*WMS_ROLES, *ADMIN_ROLES)
 def wms_putaway(request):
     tenant = get_request_tenant(request)
@@ -346,10 +371,24 @@ def wms_putaway(request):
     return render(
         request,
         "wms/putaway.html",
-        _ctx(request, confirm_form=confirm_form, page_obj=page_obj, tasks=page_obj.object_list, filters={"q": search, "status": status}),
+        _ctx(
+            request,
+            confirm_form=confirm_form,
+            page_obj=page_obj,
+            tasks=page_obj.object_list,
+            filters={"q": search, "status": status},
+            putaway_hints={
+                t.unit.qr_code: t.suggested_location.code
+                for t in PutawayTask.objects.filter(
+                    tenant=tenant,
+                    status__in=[PutawayTask.Status.QUEUED, PutawayTask.Status.IN_PROGRESS],
+                ).select_related("unit", "suggested_location")
+            },
+        ),
     )
 
 
+@feature_required("wms_inquiry")
 @role_required(*WMS_ROLES, *MES_ROLES, *OUTBOUND_ROLES, *AUDITOR_ROLES, *ADMIN_ROLES)
 def wms_inquiry(request):
     tenant = get_request_tenant(request)
@@ -368,12 +407,16 @@ def wms_inquiry(request):
     )
 
 
+@feature_required("outbound_so")
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_so(request):
     tenant = get_request_tenant(request)
     form = SalesOrderForm(tenant=tenant)
     edit_form = None
-    do_form = DeliveryOrderForm(tenant=tenant)
+    do_form = DeliveryOrderForm(
+        tenant=tenant,
+        sales_order_id=request.GET.get("so_for_do"),
+    )
     do_edit_form = None
 
     if request.method == "POST":
@@ -402,7 +445,10 @@ def outbound_so(request):
             messages.success(request, f"SO {so_no} dihapus.")
             return redirect("outbound_so")
         elif action == "create_do":
-            do_form = DeliveryOrderForm(request.POST, tenant=tenant)
+            do_form = DeliveryOrderForm(
+                request.POST,
+                tenant=tenant,
+            )
             if do_form.is_valid():
                 do = do_form.save(commit=False)
                 do.tenant = tenant
@@ -522,6 +568,7 @@ def outbound_pick(request):
     )
 
 
+@feature_required("outbound_load")
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_load(request):
     tenant = get_request_tenant(request)
@@ -553,6 +600,7 @@ def outbound_load(request):
     )
 
 
+@feature_required("outbound_ship")
 @role_required(*OUTBOUND_ROLES, *ADMIN_ROLES)
 def outbound_ship(request):
     tenant = get_request_tenant(request)
@@ -641,20 +689,26 @@ def admin_sku(request):
 def admin_lokasi(request):
     tenant = get_request_tenant(request)
     form = LocationForm(tenant=tenant)
-    module_form = TenantModuleForm(instance=tenant)
+    module_form = TenantFeatureForm(tenant)
+    policy_form = TenantPolicyForm(instance=tenant)
     edit_form = None
 
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "modules":
-            module_form = TenantModuleForm(request.POST, instance=tenant)
+            module_form = TenantFeatureForm(tenant, request.POST)
             if module_form.is_valid():
-                enabled = module_form.cleaned_data["module_inbound_enabled"]
-                module_form.save()
-                status = "diaktifkan" if enabled else "dinonaktifkan"
-                messages.success(request, f"Modul Inbound FG {status}.")
+                module_form.save(tenant)
+                messages.success(request, "Pengaturan modul cabang disimpan.")
                 return redirect("admin_lokasi")
             messages.error(request, "Gagal menyimpan pengaturan modul.")
+        elif action == "policy":
+            policy_form = TenantPolicyForm(request.POST, instance=tenant)
+            if policy_form.is_valid():
+                policy_form.save()
+                messages.success(request, "Kebijakan gudang disimpan.")
+                return redirect("admin_lokasi")
+            messages.error(request, "Gagal menyimpan kebijakan.")
         elif action == "create":
             form = LocationForm(request.POST, tenant=tenant)
             if form.is_valid():
@@ -702,6 +756,7 @@ def admin_lokasi(request):
             locations=page_obj.object_list,
             tenant=tenant,
             module_form=module_form,
+            policy_form=policy_form,
             filters={"q": search, "zone": zone},
         ),
     )

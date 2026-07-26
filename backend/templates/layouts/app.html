@@ -117,15 +117,26 @@
           </div>
           {% endif %}
           {% if can_switch_tenant %}
-          <form method="post" action="{% url 'switch_tenant' %}" class="tenant-switcher">
+          <form method="post" action="{% url 'switch_tenant' %}" class="tenant-switcher" data-tenant-switcher>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <label class="sr-only" for="tenant-switcher-select">Pilih pabrik</label>
-            <select id="tenant-switcher-select" name="tenant_id" class="tenant-switcher-select" onchange="this.form.submit()">
+            <input type="hidden" name="tenant_id" value="{{ current_tenant.pk }}" data-tenant-switcher-input />
+            <button type="button" class="tenant-switcher-trigger" aria-expanded="false" aria-haspopup="listbox" aria-label="Pilih cabang aktif">
+              <span class="tenant-switcher-copy">
+                <span class="tenant-switcher-kicker">Cabang aktif</span>
+                <strong class="tenant-switcher-name">{{ current_tenant.name }}</strong>
+                <span class="tenant-switcher-slug">{{ current_tenant.slug }}</span>
+              </span>
+              <span class="tenant-switcher-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="tenant-switcher-menu" hidden role="listbox" aria-label="Daftar cabang">
               {% for t in accessible_tenants %}
-              <option value="{{ t.pk }}" {% if current_tenant.pk == t.pk %}selected{% endif %}>{{ t.name }}</option>
+              <button type="button" class="tenant-switcher-option{% if current_tenant.pk == t.pk %} is-active{% endif %}" data-tenant-id="{{ t.pk }}" role="option" aria-selected="{% if current_tenant.pk == t.pk %}true{% else %}false{% endif %}">
+                <strong>{{ t.name }}</strong>
+                <small>{{ t.slug }}</small>
+              </button>
               {% endfor %}
-            </select>
+            </div>
           </form>
           {% elif current_tenant %}
           <span class="chip">{{ current_tenant.slug }}</span>
@@ -160,9 +171,12 @@
   </div>
   {% include "includes/mobile_nav.html" %}
   {% include "includes/help_chatbot.html" %}
+  {% include "includes/qr_scan_modal.html" %}
   <script src="{% static 'js/help-chatbot.js' %}"></script>
   <script src="{% static 'js/form-modal.js' %}"></script>
   <script src="{% static 'js/sidebar-nav.js' %}"></script>
+  <script src="{% static 'js/qr-scanner.js' %}"></script>
+  <script src="{% static 'js/field-forms.js' %}"></script>
   {% block page_scripts %}{% endblock %}
   <script>
     (function () {
@@ -191,9 +205,47 @@
       });
     })();
     (function () {
+      document.querySelectorAll("[data-tenant-switcher]").forEach(function (form) {
+        var trigger = form.querySelector(".tenant-switcher-trigger");
+        var menu = form.querySelector(".tenant-switcher-menu");
+        var input = form.querySelector("[data-tenant-switcher-input]");
+        if (!trigger || !menu || !input) return;
+
+        function closeTenantMenu() {
+          menu.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+        }
+
+        trigger.addEventListener("click", function (e) {
+          e.stopPropagation();
+          if (menu.hidden) {
+            menu.hidden = false;
+            trigger.setAttribute("aria-expanded", "true");
+          } else {
+            closeTenantMenu();
+          }
+        });
+
+        menu.querySelectorAll(".tenant-switcher-option").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            input.value = btn.getAttribute("data-tenant-id");
+            form.submit();
+          });
+        });
+
+        document.addEventListener("click", function (e) {
+          if (!form.contains(e.target)) closeTenantMenu();
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeTenantMenu();
+        });
+      });
+    })();
+    (function () {
       var shell = document.getElementById("app-shell");
       var sidebar = document.getElementById("app-sidebar");
-      var topbarBtn = document.getElementById("topbar-sidebar-btn");
+      var topbarSidebarBtn = document.getElementById("topbar-sidebar-btn");
       var mobileToggle = document.getElementById("mobile-menu-toggle");
       var mobileNavMenuBtn = document.getElementById("mobile-nav-menu-btn");
       var backdrop = document.getElementById("sidebar-backdrop");
@@ -207,8 +259,12 @@
 
       function setCollapsed(collapsed) {
         shell.classList.toggle("sidebar-collapsed", collapsed);
-        if (topbarBtn) {
-          topbarBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
+        shell.dispatchEvent(
+          new CustomEvent("sidebar-collapse-change", { detail: { collapsed: collapsed } })
+        );
+        if (topbarSidebarBtn) {
+          topbarSidebarBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
+          topbarSidebarBtn.title = collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar";
         }
         if (!isMobile()) {
           try {
@@ -243,9 +299,8 @@
         setCollapsed(!shell.classList.contains("sidebar-collapsed"));
       }
 
-      if (topbarBtn) topbarBtn.addEventListener("click", toggleSidebar);
+      if (topbarSidebarBtn) topbarSidebarBtn.addEventListener("click", toggleSidebar);
       if (mobileToggle) mobileToggle.addEventListener("click", toggleSidebar);
-      if (mobileNavMenuBtn) mobileNavMenuBtn.addEventListener("click", toggleSidebar);
       if (backdrop) backdrop.addEventListener("click", closeMobileSidebar);
 
       sidebar.querySelectorAll(".nav-link").forEach(function (link) {

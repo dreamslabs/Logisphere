@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Inbound Pita{% endblock %}
+{% block page_title %}Supply · Inbound Pita Cukai{% endblock %}
+{% block page_sub %}Terima label resmi dari Bea Cukai{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Terima pita cukai</h2></div>
+    <div class="card-bd">
+      <form method="post" data-qr-scan-form>
+        {% csrf_token %}
+        {% for field in form %}<div class="field"><label>{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}</div>{% endfor %}
+        <button class="btn btn-lime btn-block" type="submit">Posting inbound</button>
+      </form>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-hd"><h2>Dokumen inbound</h2></div>
+    <div class="card-bd">
+      <table class="stack-table">
+        <thead><tr><th>Dokumen</th><th>Bea Cukai</th><th>Label</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for d in documents %}
+          <tr>
+            <td class="mono">{{ d.document_no }}</td>
+            <td>{{ d.bea_cukai_ref }}</td>
+            <td>{{ d.qty_labels }}</td>
+            <td>{{ d.get_status_display }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="muted">Belum ada dokumen.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {% paginate_bar page %}
+    </div>
+  </section>
+</div>
+{% endblock %}

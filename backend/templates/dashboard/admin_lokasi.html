@@ -27,31 +27,28 @@
       </form>
       <hr class="divider" />
       <h3>Pengaturan modul</h3>
+      <p class="muted form-section-hint">Matikan modul utuh atau sub-fitur tertentu sesuai kebutuhan owner.</p>
       <form method="post" class="module-toggle-form">
         {% csrf_token %}
         <input type="hidden" name="action" value="modules" />
-        <div class="field module-toggle">
-          <label class="toggle-row">
-            {{ module_form.module_inbound_enabled }}
-            <span>
-              <strong>{{ module_form.module_inbound_enabled.label }}</strong>
-              <small class="muted">{{ module_form.module_inbound_enabled.help_text }}</small>
-            </span>
-          </label>
-        </div>
+        {% include "includes/module_feature_groups.html" with module_form=module_form %}
         <div class="form-actions flex">
           <button class="btn btn-sm" type="submit">Simpan modul</button>
         </div>
       </form>
       <hr class="divider" />
-      <h3>Policy tenant</h3>
-      <div class="kpi-mini">
-        <div><span>Inbound FG</span><strong>{% if tenant.module_inbound_enabled %}Aktif{% else %}Nonaktif{% endif %}</strong></div>
-        <div><span>FIFO</span><strong>{% if tenant.fifo_policy %}Ya{% else %}Tidak{% endif %}</strong></div>
-        <div><span>Putaway wajib</span><strong>{% if tenant.putaway_required %}Ya{% else %}Tidak{% endif %}</strong></div>
-        <div><span>Toleransi</span><strong>{{ tenant.variance_tolerance_pct }}%</strong></div>
-        <div><span>Profil</span><strong>{{ tenant.industry_profile }}</strong></div>
-      </div>
+      <h3>Kebijakan gudang</h3>
+      <p class="muted form-section-hint">FIFO, putaway, dan rasio packing — enforcement bisa dimatikan per toggle modul.</p>
+      <form method="post" class="policy-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="policy" />
+        {% for field in policy_form %}
+        {% include "includes/form_field.html" with field=field %}
+        {% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-sm" type="submit">Simpan kebijakan</button>
+        </div>
+      </form>
     </div>
   </section>
 

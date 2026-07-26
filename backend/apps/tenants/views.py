@@ -174,9 +174,9 @@ def owner_branches(request):
 
 @owner_required
 def owner_branch_create(request):
-    form = BranchCreateForm()
+    form = BranchCreateForm(owner=request.user)
     if request.method == "POST":
-        form = BranchCreateForm(request.POST)
+        form = BranchCreateForm(request.POST, owner=request.user)
         if form.is_valid():
             tenant = form.save()
             attach_owner_to_branch(request.user, tenant)
@@ -188,11 +188,14 @@ def owner_branch_create(request):
 
 @owner_required
 def owner_branch_detail(request, pk):
-    tenant = get_object_or_404(Tenant, pk=pk, is_active=True)
+    tenant = get_object_or_404(Tenant, pk=pk)
     if not user_owns_branch(request.user, tenant):
         raise PermissionDenied("Anda tidak memiliki akses ke cabang ini.")
 
+    from apps.tenants.module_registry import tenant_feature_enabled
+
     edit_form = OwnerBranchEditForm(instance=tenant)
+    can_archive = tenant_feature_enabled(tenant, "owner_branch_archive")
     stats = {
         "batches": ProductionBatch.objects.filter(tenant=tenant).count(),
         "bal": PackagingUnit.objects.filter(tenant=tenant, unit_level=PackagingUnit.Level.BAL).count(),
@@ -200,6 +203,13 @@ def owner_branch_detail(request, pk):
     }
 
     if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "archive" and can_archive:
+            if tenant.is_active:
+                tenant.is_active = False
+                tenant.save(update_fields=["is_active", "updated_at"])
+                messages.success(request, f"Cabang {tenant.name} dinonaktifkan.")
+            return redirect("owner_branches")
         edit_form = OwnerBranchEditForm(request.POST, instance=tenant)
         if edit_form.is_valid():
             edit_form.save()
@@ -210,7 +220,12 @@ def owner_branch_detail(request, pk):
     return render(
         request,
         "owner/branch_detail.html",
-        {"tenant": tenant, "edit_form": edit_form, "stats": stats},
+        {
+            "tenant": tenant,
+            "edit_form": edit_form,
+            "stats": stats,
+            "can_archive": can_archive,
+        },
     )
 
 
