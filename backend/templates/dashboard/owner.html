@@ -1,0 +1,183 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Dashboard Owner — Logisphere{% endblock %}
+{% block page_title %}Dashboard Owner{% endblock %}
+{% block page_sub %}Ringkasan semua cabang · periode {{ current_period }}{% endblock %}
+
+{% block content %}
+<div class="owner-quick-links mb-1">
+  <a class="btn btn-sm" href="{% url 'owner_branches' %}">Kelola Cabang</a>
+  <a class="btn btn-sm" href="{% url 'owner_workers' %}">Tim Pekerja</a>
+  <a class="btn btn-sm" href="{% url 'owner_billing' %}">Tagihan</a>
+  <a class="btn btn-sm btn-ghost" href="{% url 'mes_qc' %}">Produksi QC</a>
+</div>
+
+<div class="grid grid-4 mb-1">
+  <div class="stat"><span>Cabang aktif</span><strong>{{ kpis.branch_count|intdot }}</strong><em>pabrik</em></div>
+  <div class="stat"><span>Tim pekerja</span><strong>{{ kpis.workers_count|intdot }}</strong><em>orang</em></div>
+  <div class="stat"><span>QC bulan ini</span><strong>{{ kpis.qc_month|intdot }}</strong><em>batang</em></div>
+  <div class="stat"><span>Reject rate</span><strong>{{ kpis.reject_rate }}%</strong><em>rata-rata</em></div>
+</div>
+
+<div class="grid grid-4 mb-1">
+  <div class="stat stat-accent"><span>Tunggakan tagihan</span><strong>{{ kpis.outstanding_amount|idr }}</strong><em>belum lunas</em></div>
+  <div class="stat"><span>Tagihan berjalan</span><strong>{{ kpis.current_month_amount|idr }}</strong><em>{{ current_period }}</em></div>
+  <div class="stat"><span>Bal siap kirim</span><strong>{{ kpis.available_bal|intdot }}</strong><em>available</em></div>
+  <div class="stat"><span>DO aktif</span><strong>{{ kpis.open_do|intdot }}</strong><em>{{ kpis.shipped_do|intdot }} shipped</em></div>
+</div>
+
+<div class="grid grid-2 mb-1">
+  <section class="card">
+    <div class="card-hd"><h2>Tren produksi QC</h2><span class="muted">6 bulan terakhir (batang)</span></div>
+    <div class="card-bd">
+      <div class="chart-bars">
+        {% for item in production_monthly %}
+        <div class="chart-bar-row">
+          <div class="chart-bar-label">{{ item.display }}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width: {{ item.width_pct }}%"></div>
+          </div>
+          <div class="chart-bar-value">{{ item.value|intdot }}</div>
+        </div>
+        {% empty %}
+        <p class="muted">Belum ada data produksi.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>QC per cabang</h2><span class="muted">Bulan {{ current_period }}</span></div>
+    <div class="card-bd">
+      <div class="chart-bars">
+        {% for item in branch_chart %}
+        <div class="chart-bar-row chart-bar-row-wide">
+          <div class="chart-bar-label chart-bar-label-wide" title="{{ item.label }}">{{ item.label }}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill chart-bar-fill-alt" style="width: {{ item.width_pct }}%"></div>
+          </div>
+          <div class="chart-bar-value">{{ item.value|intdot }}</div>
+        </div>
+        {% empty %}
+        <p class="muted">Belum ada cabang.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-2 mb-1">
+  <section class="card">
+    <div class="card-hd"><h2>Status tagihan</h2></div>
+    <div class="card-bd">
+      <div class="status-pills">
+        <div class="status-pill status-pill-warn">
+          <span>Terbuka</span>
+          <strong>{{ billing_status.open|intdot }}</strong>
+        </div>
+        <div class="status-pill status-pill-info">
+          <span>Ditagihkan</span>
+          <strong>{{ billing_status.invoiced|intdot }}</strong>
+        </div>
+        <div class="status-pill status-pill-ok">
+          <span>Lunas</span>
+          <strong>{{ billing_status.paid|intdot }}</strong>
+        </div>
+      </div>
+      <div class="owner-billing-summary">
+        <div><span>Total sudah lunas</span><strong>{{ kpis.paid_amount|idr }}</strong></div>
+        <div><span>Total QC kumulatif</span><strong>{{ kpis.qc_total|intdot }} batang</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Status delivery order</h2></div>
+    <div class="card-bd">
+      <div class="chart-bars">
+        {% for item in do_chart %}
+        <div class="chart-bar-row chart-bar-row-wide">
+          <div class="chart-bar-label chart-bar-label-wide">{{ item.label }}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill chart-bar-fill-warn" style="width: {{ item.width_pct }}%"></div>
+          </div>
+          <div class="chart-bar-value">{{ item.value|intdot }}</div>
+        </div>
+        {% empty %}
+        <p class="muted">Belum ada delivery order.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="card mb-1">
+  <div class="card-hd"><h2>Ringkasan per cabang</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Cabang</th>
+            <th>QC bulan ini</th>
+            <th>Pekerja</th>
+            <th>Bal available</th>
+            <th>DO aktif</th>
+            <th>Tagihan {{ current_period }}</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in branch_rows %}
+          <tr>
+            <td data-label="Cabang"><strong>{{ row.tenant.name }}</strong></td>
+            <td data-label="QC bulan ini">{{ row.qc_month|intdot }}</td>
+            <td data-label="Pekerja">{{ row.workers|intdot }}</td>
+            <td data-label="Bal available">{{ row.available_bal|intdot }}</td>
+            <td data-label="DO aktif">{{ row.open_do|intdot }}</td>
+            <td data-label="Tagihan">{{ row.billing_amount|idr }}</td>
+            <td data-label="Status"><span class="badge badge-accent">{{ row.billing_status }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="muted">Belum ada cabang terdaftar.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hd"><h2>Batch produksi terbaru</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Cabang</th>
+            <th>Batch</th>
+            <th>SKU</th>
+            <th>Lolos QC</th>
+            <th>Reject</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for batch in recent_batches %}
+          <tr>
+            <td data-label="Waktu">{{ batch.created_at|date:"d M Y H:i" }}</td>
+            <td data-label="Cabang">{{ batch.tenant.name }}</td>
+            <td data-label="Batch"><strong>{{ batch.batch_no }}</strong></td>
+            <td data-label="SKU">{{ batch.sku.code }}</td>
+            <td data-label="Lolos QC">{{ batch.qc_pass|intdot }}</td>
+            <td data-label="Reject">{{ batch.qc_reject|intdot }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="muted">Belum ada batch produksi.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

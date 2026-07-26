@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Cabang Pabrik — Logisphere{% endblock %}
+{% block page_title %}Cabang Pabrik Saya{% endblock %}
+{% block page_sub %}Kelola dan tambah cabang pabrik di bawah kepemilikan Anda{% endblock %}
+
+{% block content %}
+<section class="card mb-1">
+  <div class="card-hd">
+    <h2>Daftar cabang</h2>
+    <a class="btn btn-lime btn-sm" href="{% url 'owner_branch_create' %}">+ Tambah cabang</a>
+  </div>
+  <div class="card-bd" style="padding-top:0">
+    <p class="muted">Setiap cabang adalah tenant terpisah dengan data operasional sendiri. Gunakan switcher di topbar untuk berpindah pabrik aktif.</p>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Nama cabang</th>
+            <th>Kode cabang</th>
+            <th>Batch</th>
+            <th>Anggota</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for branch in branches %}
+          <tr>
+            <td data-label="Nama">
+              <strong>{{ branch.name }}</strong>
+              {% if current_tenant.pk == branch.pk %}<span class="badge badge-ok">Aktif</span>{% endif %}
+            </td>
+            <td data-label="Kode cabang" class="mono">{{ branch.slug }}</td>
+            <td data-label="Batch">{{ branch.batch_count }}</td>
+            <td data-label="Anggota">{{ branch.member_count }}</td>
+            <td data-label="Status">{% if branch.is_active %}<span class="badge badge-ok">Aktif</span>{% else %}<span class="badge badge-warn">Nonaktif</span>{% endif %}</td>
+            <td data-label="Aksi" class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="{% url 'owner_branch_detail' branch.pk %}">Kelola</a>
+              {% if current_tenant.pk != branch.pk %}
+              <form method="post" action="{% url 'switch_tenant' %}" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="tenant_id" value="{{ branch.pk }}" />
+                <input type="hidden" name="next" value="{% url 'dashboard' %}" />
+                <button class="btn btn-sm" type="submit">Aktifkan</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="muted">Belum ada cabang. Tambahkan cabang pabrik pertama Anda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endblock %}

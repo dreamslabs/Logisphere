@@ -1,0 +1,339 @@
+{% extends "layouts/app.html" %}
+{% block title %}Bantuan & FAQ — Logisphere{% endblock %}
+{% block page_title %}Pusat Bantuan{% endblock %}
+{% block page_sub %}Panduan kerja per modul · FAQ · tips operasional{% endblock %}
+
+{% block content %}
+<div class="help-layout">
+  <aside class="help-nav card">
+    <div class="card-hd"><h2>Menu panduan</h2></div>
+    <div class="card-bd">
+      <p class="muted">Peran Anda: <strong>{{ user.get_role_display }}</strong></p>
+      <nav class="help-nav-links">
+        <a href="#umum">Umum &amp; Login</a>
+        <a href="#alur">Alur End-to-End</a>
+        <a href="#mes-qc">MES · Pelinting + QC</a>
+        <a href="#mes-packing">MES · Packing + QR</a>
+        <a href="#wms-inbound">WMS · Inbound FG</a>
+        <a href="#wms-putaway">WMS · Putaway</a>
+        <a href="#wms-inquiry">WMS · Inquiry QR</a>
+        <a href="#outbound-so">Outbound · SO / DO</a>
+        <a href="#outbound-pick">Outbound · Pick &amp; Load</a>
+        <a href="#outbound-ship">Outbound · Confirm Ship</a>
+        <a href="#admin-lokasi">Admin · Master Lokasi</a>
+        <a href="#portal-audit">Portal Audit</a>
+        <a href="#status">Status Stok &amp; QR</a>
+        <a href="#troubleshoot">Troubleshooting</a>
+      </nav>
+    </div>
+  </aside>
+
+  <div class="help-content">
+    <section class="card help-hero">
+      <div class="card-bd">
+        <h2>Selamat datang di Pusat Bantuan Logisphere</h2>
+        <p>Panduan ini membantu Anda menjalankan pekerjaan harian dengan benar — dari produksi (MES), gudang (WMS), logistik (Outbound), hingga audit kepatuhan.</p>
+        <div class="help-quick-tips">
+          <div><strong>1.</strong> Ikuti urutan alur: MES → Inbound → Putaway → Outbound</div>
+          <div><strong>2.</strong> Selalu scan QR pada setiap langkah gudang &amp; logistik</div>
+          <div><strong>3.</strong> Gunakan filter &amp; paginasi di setiap daftar data</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="umum" class="help-section card">
+      <div class="card-hd"><h2>Umum &amp; Login</h2><span class="badge">Semua peran</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Bagaimana cara login dan logout?</summary>
+          <p>Login di halaman <code>/login/</code> dengan username dan password yang diberikan admin. Untuk keluar, klik <strong>profil</strong> di pojok kanan atas → pilih <strong>Keluar</strong>. Jangan tutup browser tanpa logout jika memakai komputer bersama.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana mengubah profil dan foto?</summary>
+          <p>Klik avatar profil → <strong>Edit Profil</strong> untuk mengubah nama, email, dan mengunggah foto. Untuk ganti password, buka <strong>Pengaturan</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Mengapa menu yang saya lihat berbeda dengan rekan kerja?</summary>
+          <p>Menu disesuaikan dengan <strong>peran (role)</strong> Anda. QC hanya melihat modul MES, warehouse melihat WMS, logistics melihat Outbound, dan seterusnya. Owner/Admin melihat semua modul.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Apa itu tenant?</summary>
+          <p>Tenant adalah pabrik/perusahaan Anda. Semua data (batch, stok, order) terisolasi per tenant — Anda hanya melihat data pabrik sendiri.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="alur" class="help-section card">
+      <div class="card-hd"><h2>Alur End-to-End</h2><span class="badge">Semua peran</span></div>
+      <div class="card-bd">
+        <ol class="help-steps">
+          <li><strong>MES QC</strong> — Catat hasil pelinting &amp; QC per batch</li>
+          <li><strong>MES Packing</strong> — Bungkus + slop + bal dengan QR &amp; pita cukai</li>
+          <li><strong>WMS Inbound</strong> — Scan receive bal dari produksi</li>
+          <li><strong>WMS Putaway</strong> — Scan QR + lokasi rak penyimpanan</li>
+          <li><strong>Outbound SO</strong> — Buat Sales Order dari permintaan customer</li>
+          <li><strong>Outbound Pick/Load</strong> — Ambil &amp; muat bal ke kendaraan</li>
+          <li><strong>Confirm Ship</strong> — Konfirmasi pengiriman keluar gudang</li>
+          <li><strong>Portal Audit</strong> — Auditor memantau agregasi (read-only)</li>
+        </ol>
+        <p class="muted">Hierarki QR: <span class="mono">BUNGKUS → SLOP → BAL</span>. Traceability penuh bisa dicek di <strong>Inquiry QR</strong>.</p>
+      </div>
+    </section>
+
+    <section id="mes-qc" class="help-section card">
+      <div class="card-hd"><h2>MES · Pelinting + QC</h2><span class="badge badge-accent">QC Officer</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Apa yang harus saya input di halaman QC?</summary>
+          <p>Isi <strong>nomor batch</strong>, <strong>SKU</strong>, <strong>kode operator</strong>, <strong>shift</strong>, jumlah <strong>gross</strong>, <strong>lolos QC (pass)</strong>, dan <strong>reject</strong>. Tambahkan catatan reject jika ada.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Kapan saya membuat batch baru vs mengedit?</summary>
+          <p>Buat batch baru setiap selesai satu shift/kerjaan produksi. Edit hanya jika ada koreksi data sebelum handoff ke gudang — klik <strong>Edit</strong> di baris batch yang bersangkutan.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Apakah input QC otomatis membuat QR bungkus/bal?</summary>
+          <p><strong>Belum.</strong> Saat ini QR kemasan dibuat melalui proses packing atau oleh admin. Pastikan batch QC sudah benar agar data traceability konsisten.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Tips agar data QC akurat</summary>
+          <ul>
+            <li>Pass + reject harus sesuai hasil fisik penghitungan</li>
+            <li>Gunakan filter pencarian untuk menemukan batch lama</li>
+            <li>Jangan hapus batch yang sudah terhubung ke inbound gudang</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section id="mes-packing" class="help-section card">
+      <div class="card-hd"><h2>MES · Packing + QR</h2><span class="badge badge-accent">Packing Operator</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Apa fungsi halaman Packing?</summary>
+          <p>Menampilkan daftar <strong>bungkus</strong> beserta pita cukai yang terpasang, serta daftar <strong>label regulasi</strong>. Gunakan filter QR, SKU, atau status pita untuk verifikasi.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana alur pita cukai yang benar?</summary>
+          <p>Label regulasi berstatus: <span class="mono">RECEIVED → AVAILABLE → ISSUED → APPLIED</span>. Setiap bungkus yang sudah dipasang pita harus tercatat dengan status <strong>APPLIED</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Kapan bal siap dikirim ke gudang?</summary>
+          <p>Setelah agregasi slop → bal selesai, status bal harus <strong>PENDING_RECEIPT</strong> agar bisa di-receive oleh tim warehouse di modul Inbound FG.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="wms-inbound" class="help-section card">
+      <div class="card-hd"><h2>WMS · Inbound FG</h2><span class="badge badge-accent">Warehouse</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Bagaimana cara receive bal dari produksi?</summary>
+          <p>Buka <strong>Inbound FG</strong> → masukkan/scan <strong>QR bal</strong> di form receive → klik submit. Sistem mengubah status dari <strong>PENDING_RECEIPT</strong> ke <strong>RECEIVED</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>QR tidak valid / sudah di-receive — kenapa?</summary>
+          <p>Pastikan QR adalah level <strong>BAL</strong> (bukan bungkus/slop) dan statusnya masih <strong>PENDING_RECEIPT</strong>. Cek typo atau scan ulang. Gunakan daftar <strong>Pending Receive</strong> sebagai referensi.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Apa itu Inbound Draft?</summary>
+          <p>Dokumen tracking jumlah bal yang diharapkan dari satu batch produksi. Saat ini daftar draft bersifat informatif — lanjutkan ke putaway setelah receive berhasil.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Langkah setelah receive</summary>
+          <p>Segera lakukan <strong>Putaway</strong> — scan QR bal + kode lokasi rak agar stok menjadi <strong>AVAILABLE</strong> dan siap dialokasikan outbound.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="wms-putaway" class="help-section card">
+      <div class="card-hd"><h2>WMS · Putaway</h2><span class="badge badge-accent">Warehouse</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Bagaimana konfirmasi putaway?</summary>
+          <p>Scan <strong>QR bal</strong> + masukkan <strong>kode lokasi</strong> (mis. <code>FG-A-01</code>) → submit. Status bal menjadi <strong>AVAILABLE</strong> dan terhubung ke lokasi rak.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana memilih lokasi yang tepat?</summary>
+          <p>Ikuti <strong>suggested location</strong> di daftar task putaway jika ada. Zona FG untuk barang jadi, QUARANTINE untuk barang bermasalah. Admin dapat mengatur master lokasi.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Task putaway tidak selesai?</summary>
+          <p>Setelah konfirmasi berhasil, task terkait otomatis berstatus <strong>DONE</strong>. Jika gagal, periksa apakah kode lokasi benar dan terdaftar di master lokasi.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="wms-inquiry" class="help-section card">
+      <div class="card-hd"><h2>WMS · Inquiry QR</h2><span class="badge">Semua peran operasional</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Kapan saya pakai Inquiry QR?</summary>
+          <p>Saat perlu melacak asal-usul unit: status saat ini, lokasi rak, label cukai, dan hierarki children (bungkus di dalam slop/bal). Berguna untuk audit internal dan troubleshooting selisih stok.</p>
+        </details>
+        <details class="faq-item">
+          <summary>QR tidak ditemukan</summary>
+          <p>Pastikan QR milik tenant Anda dan sudah terdaftar di sistem. Hubungi admin jika QR baru belum di-generate.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="outbound-so" class="help-section card">
+      <div class="card-hd"><h2>Outbound · SO / DO</h2><span class="badge badge-accent">Logistics</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Bagaimana membuat Sales Order?</summary>
+          <p>Buka <strong>SO / DO</strong> → isi form: nomor SO, customer, SKU, qty, tanggal permintaan → <strong>Simpan</strong>. SO baru berstatus <strong>OPEN</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana membuat Delivery Order?</summary>
+          <p>Saat ini pembuatan DO dilakukan melalui <strong>Django Admin</strong> oleh admin/staff. Hubungi tenant admin untuk membuat DO dari SO yang sudah ada.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bisa edit atau hapus SO?</summary>
+          <p>Ya — klik <strong>Edit</strong> di baris SO. Hapus hanya jika SO belum diproses ke DO. Gunakan filter status untuk memisahkan SO terbuka vs terpenuhi.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="outbound-pick" class="help-section card">
+      <div class="card-hd"><h2>Outbound · Pick &amp; Load</h2><span class="badge badge-accent">Logistics · Warehouse</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Apa yang ditampilkan di halaman Picking?</summary>
+          <p>Daftar Delivery Order berstatus <strong>PICKING</strong> beserta line item (bal yang harus diambil). Verifikasi QR fisik sesuai daftar sebelum loading.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Apa yang ditampilkan di halaman Load Scan?</summary>
+          <p>DO berstatus <strong>LOADING</strong> — bal yang sudah di-pick dan siap dimuat ke kendaraan. Pastikan nomor kendaraan tercatat di DO.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Status DO yang perlu dipahami</summary>
+          <p><span class="mono">DRAFT → ALLOCATED → PICKING → LOADING → SHIPPED</span>. Setiap tahap harus selesai sebelum lanjut ke tahap berikutnya.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="outbound-ship" class="help-section card">
+      <div class="card-hd"><h2>Outbound · Confirm Ship</h2><span class="badge badge-accent">Logistics</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Kapan saya confirm ship?</summary>
+          <p>Setelah semua bal dimuat ke kendaraan dan dokumen siap — buka <strong>Confirm Ship</strong> → klik konfirmasi. DO berstatus <strong>SHIPPED</strong> dan semua unit di line menjadi <strong>SHIPPED</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Hal yang dicek sebelum confirm ship</summary>
+          <ul>
+            <li>DO sudah berstatus <strong>LOADING</strong></li>
+            <li>Qty fisik = qty di DO</li>
+            <li>Nomor kendaraan sudah benar</li>
+            <li>Surat jalan / dokumen eksternal sudah disiapkan</li>
+          </ul>
+        </details>
+        <details class="faq-item">
+          <summary>Bisa batalkan setelah ship?</summary>
+          <p>Tidak dari UI operasional. Hubungi admin jika terjadi kesalahan — koreksi manual melalui Django Admin.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="admin-lokasi" class="help-section card">
+      <div class="card-hd"><h2>Admin · Master Lokasi</h2><span class="badge badge-accent">Tenant Admin</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Bagaimana menambah lokasi rak baru?</summary>
+          <p>Isi form: pilih <strong>gudang</strong>, <strong>kode lokasi</strong>, <strong>zona</strong> (FG/RM/QUARANTINE/dll.), parent code jika ada, dan kapasitas bal → <strong>Simpan</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Zona lokasi apa saja yang tersedia?</summary>
+          <p><strong>FG</strong> (barang jadi), <strong>RM</strong> (bahan baku), <strong>QUARANTINE</strong> (karantina), <strong>STAGING_OUT</strong> (staging keluar), <strong>REGULATORY</strong> (vault regulasi).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Kebijakan tenant (FIFO, putaway wajib)</summary>
+          <p>Ditampilkan di panel policy pada halaman ini. Pastikan operator warehouse mengikuti kebijakan putaway sebelum stok dianggap siap kirim.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana owner menambah cabang pabrik baru?</summary>
+          <p>Buka menu <strong>Cabang Pabrik</strong> (<code>/cabang/</code>) → <strong>Tambah cabang</strong>. Isi nama, slug, dan profil industri. Anda otomatis menjadi owner cabang baru. Gunakan switcher topbar untuk berpindah antar cabang.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana menonaktifkan modul Inbound FG?</summary>
+          <p>Di halaman <strong>Admin Lokasi</strong> → bagian <strong>Pengaturan modul</strong>, hapus centang <strong>Aktifkan modul Inbound FG</strong> lalu simpan. Menu Inbound hilang dari sidebar dan URL <code>/wms/inbound/</code> tidak bisa diakses. Modul Putaway &amp; Inquiry tetap tersedia.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="portal-audit" class="help-section card">
+      <div class="card-hd"><h2>Portal Audit</h2><span class="badge badge-accent">Auditor</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Apa yang bisa dilihat auditor?</summary>
+          <p>Agregasi read-only: jumlah bal per status, total QC pass, jumlah shipped, dan daftar pita cukai. <strong>Tidak ada</strong> data finansial atau aksi ubah data.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana memverifikasi kepatuhan?</summary>
+          <p>Bandingkan volume produksi (QC pass) dengan stok gudang dan pengiriman (shipped). Gunakan filter status label untuk audit pita cukai.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="status" class="help-section card">
+      <div class="card-hd"><h2>Status Stok &amp; QR</h2><span class="badge">Referensi</span></div>
+      <div class="card-bd">
+        <div class="table-wrap">
+          <table class="stack-table help-table">
+            <thead><tr><th>Status</th><th>Arti</th><th>Modul terkait</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">IN_PRODUCTION</td><td>Sedang diproduksi/dikemas</td><td>MES Packing</td></tr>
+              <tr><td class="mono">PENDING_RECEIPT</td><td>Menunggu receive gudang</td><td>WMS Inbound</td></tr>
+              <tr><td class="mono">RECEIVED</td><td>Sudah di-scan receive</td><td>WMS Putaway</td></tr>
+              <tr><td class="mono">AVAILABLE</td><td>Tersedia di rak, siap dialokasikan</td><td>Outbound</td></tr>
+              <tr><td class="mono">RESERVED</td><td>Dialokasikan ke DO</td><td>Outbound Pick</td></tr>
+              <tr><td class="mono">PICKED</td><td>Sudah diambil dari rak</td><td>Outbound Load</td></tr>
+              <tr><td class="mono">LOADED</td><td>Sudah dimuat kendaraan</td><td>Confirm Ship</td></tr>
+              <tr><td class="mono">SHIPPED</td><td>Sudah keluar gudang</td><td>Portal Audit</td></tr>
+              <tr><td class="mono">QUARANTINE</td><td>Karantina / hold</td><td>Admin</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="troubleshoot" class="help-section card">
+      <div class="card-hd"><h2>Troubleshooting</h2><span class="badge badge-warn">Bantuan cepat</span></div>
+      <div class="card-bd help-faq">
+        <details class="faq-item" open>
+          <summary>Saya tidak bisa akses halaman tertentu (403)</summary>
+          <p>Halaman dibatasi per role. Login dengan akun yang sesuai tugas — mis. warehouse untuk inbound, logistics untuk outbound. Hubungi admin jika perlu perubahan role.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Filter hilang saat pindah halaman</summary>
+          <p>Filter dan paginasi dirancang tetap terjaga. Jika hilang, gunakan tombol <strong>Reset</strong> lalu filter ulang. Jangan bookmark URL tanpa parameter filter.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Data demo untuk latihan</summary>
+          <p>Tenant demo: <strong>PT Mitra Kretek Sejahtera</strong>. Contoh QR bal: <code>QR-BAL-0001</code>. Password semua akun demo: <code>Logisphere123!</code></p>
+        </details>
+        <details class="faq-item">
+          <summary>Butuh bantuan lebih lanjut?</summary>
+          <p>Hubungi <strong>tenant admin</strong> atau <strong>owner pabrik</strong> untuk masalah akses, master data, dan konfigurasi. Untuk isu teknis sistem, hubungi tim IT/platform admin.</p>
+        </details>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  (function () {
+    var hash = window.location.hash;
+    if (!hash) return;
+    var section = document.querySelector(hash);
+    if (!section) return;
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    var first = section.querySelector(".faq-item");
+    if (first) first.open = true;
+  })();
+</script>
+{% endblock %}

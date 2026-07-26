@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}WMS Inbound — Logisphere{% endblock %}
+{% block page_title %}WMS · Inbound Barang Jadi{% endblock %}
+{% block page_sub %}Receive scan · filter & paginasi terpisah{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Scan receive Bal</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <div class="field"><label>{{ receive_form.qr_code.label }}</label>{{ receive_form.qr_code }}</div>
+        <button class="btn btn-lime btn-block" type="submit">Receive</button>
+      </form>
+      <form class="filter-bar mt-1" method="get">
+        {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}" />{% endif %}
+        {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}" />{% endif %}
+        <div class="field" style="margin:0"><label>Filter pending QR</label><input name="pq" value="{{ filters.pq }}" placeholder="QR-BAL-..." /></div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter pending</button></div>
+      </form>
+      <div class="list-scan mt-1">
+        {% for u in pending %}
+        <div class="item"><code>{{ u.qr_code }}</code><span class="badge badge-warn">{{ u.get_status_display }}</span></div>
+        {% empty %}<p class="muted">Tidak ada Bal menunggu receive.</p>{% endfor %}
+      </div>
+      {% paginate_bar pending_page page_param='pending_page' %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Inbound FG draft</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <form class="filter-bar" method="get">
+        {% if filters.pq %}<input type="hidden" name="pq" value="{{ filters.pq }}" />{% endif %}
+        <div class="field" style="margin:0"><label>Cari draft</label><input name="q" value="{{ filters.q }}" /></div>
+        <div class="field" style="margin:0"><label>Status</label>
+          <select name="status"><option value="">Semua</option>
+            <option value="OPEN" {% if filters.status == 'OPEN' %}selected{% endif %}>Open</option>
+            <option value="PARTIAL" {% if filters.status == 'PARTIAL' %}selected{% endif %}>Partial</option>
+            <option value="COMPLETE" {% if filters.status == 'COMPLETE' %}selected{% endif %}>Complete</option>
+          </select>
+        </div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter draft</button><a class="btn btn-ghost btn-sm" href="{% url 'wms_inbound' %}">Reset</a></div>
+      </form>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Draft</th><th>Batch</th><th>Bal</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for d in drafts %}
+            <tr>
+              <td data-label="Draft" class="mono">{{ d.draft_no }}</td>
+              <td data-label="Batch">{{ d.batch.batch_no }}</td>
+              <td data-label="Bal">{{ d.received_bal }}/{{ d.expected_bal }}</td>
+              <td data-label="Status"><span class="badge badge-info">{{ d.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% paginate_bar drafts_page %}
+    </div>
+  </section>
+</div>
+{% endblock %}

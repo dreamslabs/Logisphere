@@ -1,0 +1,506 @@
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.billing.models import BillingNotification, PlatformBillingConfig, TenantBillingLedger
+from apps.billing.services import sync_all_ledgers
+from apps.operations.models import (
+    Customer,
+    DeliveryOrder,
+    DeliveryOrderLine,
+    InboundFGDraft,
+    Location,
+    PackagingUnit,
+    ProductionBatch,
+    ProductSKU,
+    PutawayTask,
+    RegulatoryLabel,
+    SalesOrder,
+    Supplier,
+    Warehouse,
+)
+from apps.tenants.models import Tenant, TenantMembership
+
+UserModel = get_user_model()
+
+DEMO_PASSWORD = "Logisphere123!"
+
+NUM_OWNERS = 5
+BRANCHES_PER_OWNER = 10
+RECORDS_PER_ENTITY = 20
+
+OWNER_COMPANIES = [
+    "PT Kretek Mitra Utama",
+    "PT Nusantara Tobacco",
+    "PT Surya Kretek Jaya",
+    "PT Pelita Agung",
+    "PT Berkah Mandiri",
+]
+
+BRANCH_CITIES = [
+    "Jakarta",
+    "Surabaya",
+    "Bandung",
+    "Medan",
+    "Semarang",
+    "Makassar",
+    "Palembang",
+    "Denpasar",
+    "Yogyakarta",
+    "Balikpapan",
+]
+
+
+class Command(BaseCommand):
+    help = (
+        f"Seed database demo: {NUM_OWNERS} owner × {BRANCHES_PER_OWNER} cabang, "
+        f"{RECORDS_PER_ENTITY} record per entitas utama"
+    )
+
+    def add_arguments(self, parser):
+        parser.add_argument("--force", action="store_true", help="Hapus data demo lalu seed ulang")
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        marker_exists = Tenant.objects.filter(slug="o1-cab01").exists()
+        if marker_exists and not options["force"]:
+            self.stdout.write(
+                self.style.WARNING("Data demo sudah ada. Gunakan --force untuk seed ulang.")
+            )
+            return
+
+        if options["force"]:
+            self._clear()
+
+        self._create_superadmin()
+        owners = self._create_owners_and_branches()
+
+        for owner_idx, (owner_user, branches) in enumerate(owners, start=1):
+            for branch_idx, tenant in enumerate(branches, start=1):
+                self._seed_tenant_data(tenant, owner_idx, branch_idx)
+
+        self._create_demo_workers(owners[0][1][0])
+        self._ensure_billing()
+
+        total_branches = Tenant.objects.count()
+        total_owners = UserModel.objects.filter(role=User.Role.TENANT_OWNER).count()
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Seed selesai: {total_owners} owner, {total_branches} cabang, "
+                f"{RECORDS_PER_ENTITY} record/entitas per cabang."
+            )
+        )
+        self._print_credentials()
+
+    def _clear(self):
+        BillingNotification.objects.all().delete()
+        TenantBillingLedger.objects.all().delete()
+        DeliveryOrderLine.objects.all().delete()
+        DeliveryOrder.objects.all().delete()
+        SalesOrder.objects.all().delete()
+        PutawayTask.objects.all().delete()
+        InboundFGDraft.objects.all().delete()
+        PackagingUnit.objects.all().delete()
+        ProductionBatch.objects.all().delete()
+        RegulatoryLabel.objects.all().delete()
+        Customer.objects.all().delete()
+        Supplier.objects.all().delete()
+        Location.objects.all().delete()
+        Warehouse.objects.all().delete()
+        ProductSKU.objects.all().delete()
+        TenantMembership.objects.all().delete()
+        UserModel.objects.filter(is_superuser=False).delete()
+        Tenant.objects.all().delete()
+
+    def _create_superadmin(self):
+        user, _ = UserModel.objects.get_or_create(username="superadmin")
+        user.email = "superadmin@logisphere.local"
+        user.role = User.Role.PLATFORM_ADMIN
+        user.tenant = None
+        user.is_superuser = True
+        user.is_staff = True
+        user.set_password(DEMO_PASSWORD)
+        user.save()
+
+    def _create_owners_and_branches(self):
+        owners = []
+        for owner_idx, company in enumerate(OWNER_COMPANIES, start=1):
+            username = f"owner{owner_idx}"
+            owner, _ = UserModel.objects.get_or_create(username=username)
+            owner.email = f"{username}@demo.local"
+            owner.role = User.Role.TENANT_OWNER
+            owner.set_password(DEMO_PASSWORD)
+            owner.save()
+
+            branches = []
+            for branch_idx, city in enumerate(BRANCH_CITIES, start=1):
+                slug = f"o{owner_idx}-cab{branch_idx:02d}"
+                tenant = Tenant.objects.create(
+                    name=f"{company} Cabang {city}",
+                    slug=slug,
+                    industry_profile="SKT",
+                    fifo_policy=True,
+                    putaway_required=True,
+                    variance_tolerance_pct=Decimal("2.00"),
+                )
+                TenantMembership.objects.create(
+                    user=owner,
+                    tenant=tenant,
+                    is_primary=branch_idx == 1,
+                    is_owner=True,
+                )
+                branches.append(tenant)
+
+            owner.tenant = branches[0]
+            owner.save(update_fields=["tenant"])
+            owners.append((owner, branches))
+        return owners
+
+    def _create_demo_workers(self, primary_tenant):
+        """Akun role operasional hanya di cabang pertama owner1 — untuk uji login."""
+        workers = [
+            ("admin", "admin@demo.local", User.Role.TENANT_ADMIN),
+            ("qc", "qc@demo.local", User.Role.QC_OFFICER),
+            ("packing", "packing@demo.local", User.Role.PACKING_OPERATOR),
+            ("warehouse", "warehouse@demo.local", User.Role.WAREHOUSE),
+            ("logistics", "logistics@demo.local", User.Role.LOGISTICS),
+            ("auditor", "auditor@demo.local", User.Role.AUDITOR),
+        ]
+        for username, email, role in workers:
+            user, _ = UserModel.objects.get_or_create(username=username)
+            user.email = email
+            user.role = role
+            user.tenant = primary_tenant
+            user.operator_code = f"OP-{username[:3].upper()}"
+            user.set_password(DEMO_PASSWORD)
+            user.save()
+            TenantMembership.objects.get_or_create(
+                user=user,
+                tenant=primary_tenant,
+                defaults={"is_primary": True, "is_owner": False},
+            )
+
+    def _seed_tenant_data(self, tenant, owner_idx, branch_idx):
+        prefix = tenant.slug.replace("-", "")
+        skus = self._create_skus(tenant, prefix)
+        wh_rm, wh_fg = self._create_warehouses(tenant, prefix)
+        locations = self._create_locations(tenant, wh_rm, wh_fg, prefix)
+        self._create_suppliers(tenant, prefix)
+        customers = self._create_customers(tenant, prefix)
+        labels = self._create_labels(tenant, prefix)
+        batches = self._create_batches(tenant, skus, prefix, owner_idx, branch_idx)
+        bal_units = self._create_packaging_hierarchy(tenant, skus, batches, labels, locations, prefix)
+        self._create_inbound_drafts(tenant, batches, prefix)
+        self._create_putaway_tasks(tenant, bal_units, locations)
+        self._create_sales_and_delivery(tenant, customers, skus, bal_units, prefix)
+
+    def _create_skus(self, tenant, prefix):
+        stems_cycle = [12, 16, 20]
+        skus = []
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            stems = stems_cycle[(i - 1) % len(stems_cycle)]
+            skus.append(
+                ProductSKU.objects.create(
+                    tenant=tenant,
+                    code=f"{prefix}-SKT-{stems:02d}-{i:02d}",
+                    name=f"Produk SKT {stems} batang varian #{i}",
+                    stems_per_pack=stems,
+                )
+            )
+        return skus
+
+    def _create_warehouses(self, tenant, prefix):
+        wh_rm = Warehouse.objects.create(
+            tenant=tenant,
+            code=f"{prefix}-RM",
+            name="Gudang Bahan Baku",
+            warehouse_type="RM",
+        )
+        wh_fg = Warehouse.objects.create(
+            tenant=tenant,
+            code=f"{prefix}-FG",
+            name="Gudang Barang Jadi",
+            warehouse_type="FG",
+        )
+        return wh_rm, wh_fg
+
+    def _create_locations(self, tenant, wh_rm, wh_fg, prefix):
+        zones = [
+            ("FG-A", Location.ZoneType.FG, wh_fg, "FG", 40),
+            ("FG-B", Location.ZoneType.FG, wh_fg, "FG", 40),
+            ("RM-A", Location.ZoneType.RM, wh_rm, "RM", None),
+            ("QUAR", Location.ZoneType.QUARANTINE, wh_fg, "FG", None),
+            ("STG", Location.ZoneType.STAGING_OUT, wh_fg, "FG", None),
+            ("VAULT", Location.ZoneType.REGULATORY, wh_rm, "RM", None),
+        ]
+        locs = []
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            zone_code, zone_type, warehouse, parent, capacity = zones[(i - 1) % len(zones)]
+            locs.append(
+                Location.objects.create(
+                    tenant=tenant,
+                    warehouse=warehouse,
+                    code=f"{prefix}-{zone_code}-R{i:02d}",
+                    zone_type=zone_type,
+                    parent_code=parent,
+                    capacity_bal=capacity,
+                )
+            )
+        return locs
+
+    def _create_suppliers(self, tenant, prefix):
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            Supplier.objects.create(
+                tenant=tenant,
+                code=f"{prefix}-SUP-{i:03d}",
+                name=f"Supplier Bahan #{i}",
+            )
+
+    def _create_customers(self, tenant, prefix):
+        customers = []
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            customers.append(
+                Customer.objects.create(
+                    tenant=tenant,
+                    code=f"{prefix}-CUST-{i:03d}",
+                    name=f"Pelanggan Distribusi #{i}",
+                )
+            )
+        return customers
+
+    def _create_labels(self, tenant, prefix):
+        labels = []
+        statuses = [
+            RegulatoryLabel.Status.AVAILABLE,
+            RegulatoryLabel.Status.APPLIED,
+            RegulatoryLabel.Status.ISSUED,
+            RegulatoryLabel.Status.RECEIVED,
+            RegulatoryLabel.Status.DAMAGED,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            labels.append(
+                RegulatoryLabel.objects.create(
+                    tenant=tenant,
+                    seri_label=f"{prefix}-Seri-{i:03d}",
+                    status=statuses[(i - 1) % len(statuses)],
+                )
+            )
+        return labels
+
+    def _create_batches(self, tenant, skus, prefix, owner_idx, branch_idx):
+        batches = []
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            gross = 1500 + owner_idx * 200 + branch_idx * 50 + i * 80
+            reject = 20 + (i % 15)
+            batches.append(
+                ProductionBatch.objects.create(
+                    tenant=tenant,
+                    batch_no=f"{prefix}-PB-{i:04d}",
+                    sku=skus[(i - 1) % len(skus)],
+                    operator_code=f"PLT-{owner_idx:02d}{branch_idx:02d}-{i:03d}",
+                    shift="A" if i % 2 else "B",
+                    gross_qty=gross,
+                    qc_pass=gross - reject,
+                    qc_reject=reject,
+                    reject_notes=f"Catatan QC batch {i}",
+                )
+            )
+        return batches
+
+    def _create_packaging_hierarchy(self, tenant, skus, batches, labels, locations, prefix):
+        bal_units = []
+        statuses_bal = [
+            PackagingUnit.Status.PENDING_RECEIPT,
+            PackagingUnit.Status.RECEIVED,
+            PackagingUnit.Status.AVAILABLE,
+            PackagingUnit.Status.RESERVED,
+            PackagingUnit.Status.PICKED,
+            PackagingUnit.Status.LOADED,
+            PackagingUnit.Status.SHIPPED,
+            PackagingUnit.Status.QUARANTINE,
+        ]
+        loc_statuses = {
+            PackagingUnit.Status.AVAILABLE,
+            PackagingUnit.Status.RESERVED,
+            PackagingUnit.Status.PICKED,
+            PackagingUnit.Status.LOADED,
+        }
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            sku = skus[(i - 1) % len(skus)]
+            batch = batches[(i - 1) % len(batches)]
+            label = labels[(i - 1) % len(labels)]
+            loc = locations[(i - 1) % len(locations)]
+            status = statuses_bal[(i - 1) % len(statuses_bal)]
+
+            bungkus = PackagingUnit.objects.create(
+                tenant=tenant,
+                qr_code=f"{prefix}-B-{i:05d}",
+                sku=sku,
+                batch=batch,
+                unit_level=PackagingUnit.Level.BUNGKUS,
+                status=PackagingUnit.Status.IN_PRODUCTION,
+                regulatory_label=label if label.status == RegulatoryLabel.Status.APPLIED else None,
+            )
+            slop = PackagingUnit.objects.create(
+                tenant=tenant,
+                qr_code=f"{prefix}-S-{i:05d}",
+                sku=sku,
+                batch=batch,
+                unit_level=PackagingUnit.Level.SLOP,
+                parent=bungkus,
+                status=PackagingUnit.Status.IN_PRODUCTION,
+            )
+            bal = PackagingUnit.objects.create(
+                tenant=tenant,
+                qr_code=f"{prefix}-BAL-{i:05d}",
+                sku=sku,
+                batch=batch,
+                unit_level=PackagingUnit.Level.BAL,
+                parent=slop,
+                status=status,
+                location=loc if status in loc_statuses else None,
+            )
+            bal_units.append(bal)
+        return bal_units
+
+    def _create_inbound_drafts(self, tenant, batches, prefix):
+        statuses = [
+            InboundFGDraft.Status.OPEN,
+            InboundFGDraft.Status.PARTIAL,
+            InboundFGDraft.Status.COMPLETE,
+        ]
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            expected = 8 + i
+            InboundFGDraft.objects.create(
+                tenant=tenant,
+                draft_no=f"{prefix}-INB-{i:04d}",
+                batch=batches[(i - 1) % len(batches)],
+                expected_bal=expected,
+                received_bal=min(i * 2, expected),
+                status=statuses[(i - 1) % len(statuses)],
+            )
+
+    def _create_putaway_tasks(self, tenant, bal_units, locations):
+        statuses = [
+            PutawayTask.Status.QUEUED,
+            PutawayTask.Status.IN_PROGRESS,
+            PutawayTask.Status.DONE,
+        ]
+        for i, unit in enumerate(bal_units, start=1):
+            status = statuses[(i - 1) % len(statuses)]
+            PutawayTask.objects.create(
+                tenant=tenant,
+                unit=unit,
+                suggested_location=locations[(i - 1) % len(locations)],
+                status=status,
+                completed_at=timezone.now() if status == PutawayTask.Status.DONE else None,
+            )
+
+    def _create_sales_and_delivery(self, tenant, customers, skus, bal_units, prefix):
+        do_statuses = [
+            DeliveryOrder.Status.DRAFT,
+            DeliveryOrder.Status.ALLOCATED,
+            DeliveryOrder.Status.PICKING,
+            DeliveryOrder.Status.LOADING,
+            DeliveryOrder.Status.SHIPPED,
+        ]
+        picked_statuses = {
+            DeliveryOrder.Status.PICKING,
+            DeliveryOrder.Status.LOADING,
+            DeliveryOrder.Status.SHIPPED,
+        }
+        loaded_statuses = {DeliveryOrder.Status.LOADING, DeliveryOrder.Status.SHIPPED}
+
+        for i in range(1, RECORDS_PER_ENTITY + 1):
+            qty_ordered = 10 + i
+            qty_shipped = min(i * 2, qty_ordered)
+            so = SalesOrder.objects.create(
+                tenant=tenant,
+                so_no=f"{prefix}-SO-{i:04d}",
+                customer=customers[(i - 1) % len(customers)],
+                sku=skus[(i - 1) % len(skus)],
+                qty_ordered=qty_ordered,
+                qty_shipped=qty_shipped,
+                requested_date=date.today() + timedelta(days=i),
+                status=SalesOrder.Status.OPEN if i < 16 else SalesOrder.Status.FULFILLED,
+            )
+            do_status = do_statuses[(i - 1) % len(do_statuses)]
+            do = DeliveryOrder.objects.create(
+                tenant=tenant,
+                do_no=f"{prefix}-DO-{i:04d}",
+                sales_order=so,
+                qty=min(5 + i, qty_ordered),
+                vehicle=f"B {owner_vehicle_code(prefix)}-{i:03d} KXT",
+                status=do_status,
+                shipped_at=timezone.now() if do_status == DeliveryOrder.Status.SHIPPED else None,
+            )
+            unit = bal_units[(i - 1) % len(bal_units)]
+            DeliveryOrderLine.objects.create(
+                delivery_order=do,
+                unit=unit,
+                pick_status="PICKED" if do_status in picked_statuses else "RESERVED",
+                load_status="LOADED" if do_status in loaded_statuses else "PENDING",
+            )
+
+    def _ensure_billing(self):
+        PlatformBillingConfig.get_solo()
+        PlatformBillingConfig.objects.filter(pk=1).update(rate_per_stem=Decimal("75.00"))
+
+        today = timezone.localdate()
+        first_this_month = today.replace(day=1)
+        prev_month_date = first_this_month - timedelta(days=1)
+        two_months_date = first_this_month - timedelta(days=32)
+
+        batch_qs = ProductionBatch.objects.order_by("id")
+        total = batch_qs.count()
+        old_cutoff = max(1, total // 3)
+        prev_cutoff = max(old_cutoff + 1, total * 2 // 3)
+
+        for index, batch in enumerate(batch_qs):
+            if index < old_cutoff:
+                day = two_months_date
+            elif index < prev_cutoff:
+                day = prev_month_date
+            else:
+                continue
+            when = timezone.make_aware(datetime.combine(day, datetime.min.time()))
+            ProductionBatch.objects.filter(pk=batch.pk).update(created_at=when)
+
+        sync_all_ledgers()
+
+        prev_label = prev_month_date.strftime("%Y-%m")
+        old_label = two_months_date.strftime("%Y-%m")
+        TenantBillingLedger.objects.filter(period_label=old_label).update(
+            status=TenantBillingLedger.Status.INVOICED,
+            invoiced_at=timezone.now(),
+        )
+        TenantBillingLedger.objects.filter(period_label=prev_label).update(
+            status=TenantBillingLedger.Status.PAID,
+            invoiced_at=timezone.now(),
+            paid_at=timezone.now(),
+        )
+
+    def _print_credentials(self):
+        self.stdout.write("")
+        self.stdout.write(self.style.SUCCESS("=== KREDENSIAL LOGIN DEMO ==="))
+        self.stdout.write(f"Password semua akun: {DEMO_PASSWORD}")
+        self.stdout.write("")
+        self.stdout.write("  Superadmin platform     username=superadmin")
+        for i in range(1, NUM_OWNERS + 1):
+            self.stdout.write(
+                f"  Owner {i} ({OWNER_COMPANIES[i - 1][:28]})  username=owner{i}  → 10 cabang"
+            )
+        self.stdout.write("")
+        self.stdout.write("  Pekerja demo (cabang o1-cab01):")
+        for username in ("admin", "qc", "packing", "warehouse", "logistics", "auditor"):
+            self.stdout.write(f"    username={username}")
+
+
+def owner_vehicle_code(prefix):
+    digits = sum(ord(c) for c in prefix) % 9000 + 1000
+    return digits

@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% block title %}Confirm Ship — Logisphere{% endblock %}
+{% block page_title %}Outbound · Confirm Ship{% endblock %}
+{% block page_sub %}Posting DO → SHIPPED{% endblock %}
+
+{% block content %}
+{% if do %}
+<div class="toast">DO {{ do.do_no }} siap dikonfirmasi.</div>
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Ringkasan pengiriman</h2></div>
+    <div class="card-bd stack">
+      <div class="kpi-mini">
+        <div><span>Customer</span><strong class="kpi-text">{{ do.sales_order.customer.name }}</strong></div>
+        <div><span>Qty</span><strong>{{ do.qty }} bal</strong></div>
+        <div><span>Kendaraan</span><strong class="kpi-text">{{ do.vehicle }}</strong></div>
+        <div><span>Status</span><strong>{{ do.get_status_display }}</strong></div>
+      </div>
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-lime" type="submit">Confirm Ship → SHIPPED</button>
+      </form>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-hd"><h2>Dampak inventori</h2></div>
+    <div class="card-bd">
+      <ul class="status-list">
+        <li><span>Status QR</span><strong>LOADED → SHIPPED</strong></li>
+        <li><span>Stok gudang</span><strong>−{{ do.qty }} bal</strong></li>
+        <li><span>Re-ship</span><strong>Diblokir</strong></li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% else %}
+<div class="toast warn">Tidak ada DO berstatus LOADING.</div>
+{% endif %}
+{% endblock %}

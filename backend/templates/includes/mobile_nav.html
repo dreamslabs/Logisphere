@@ -1,0 +1,17 @@
+{% if mobile_nav_items %}
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navigasi cepat">
+  {% for item in mobile_nav_items %}
+    {% if item.type == "menu" %}
+    <button type="button" class="mobile-nav-item mobile-nav-menu" id="mobile-nav-menu-btn" aria-label="Buka menu lengkap" aria-expanded="false" aria-controls="app-sidebar">
+      <span class="mobile-nav-icon" aria-hidden="true">{{ item.icon }}</span>
+      <span class="mobile-nav-label">{{ item.label }}</span>
+    </button>
+    {% else %}
+    <a class="mobile-nav-item{% if current_url_name in item.url_names %} is-active{% endif %}" href="{{ item.url }}">
+      <span class="mobile-nav-icon" aria-hidden="true">{{ item.icon }}</span>
+      <span class="mobile-nav-label">{{ item.label }}</span>
+    </a>
+    {% endif %}
+  {% endfor %}
+</nav>
+{% endif %}

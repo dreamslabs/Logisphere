@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% block title %}Pengaturan — Logisphere{% endblock %}
+{% block page_title %}Pengaturan Akun{% endblock %}
+{% block page_sub %}Ubah password dan keamanan login{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width: 520px">
+  <div class="card-hd"><h2>Ubah Password</h2></div>
+  <div class="card-bd">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+        {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="form-actions flex">
+        <button class="btn btn-lime" type="submit">Simpan Password</button>
+        <a class="btn btn-ghost" href="{% url 'profile_edit' %}">Kembali ke Profil</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

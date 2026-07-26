@@ -1,0 +1,167 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}{{ page_title }} — Logisphere{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_sub %}{{ page_sub }}{% endblock %}
+
+{% block content %}
+<div class="owner-quick-links mb-1">
+  {% for link in quick_links %}
+  <a class="btn btn-sm {% if link.primary %}btn-lime{% else %}btn-ghost{% endif %}" href="{% url link.url_name %}">{{ link.label }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-4 mb-1">
+  {% for kpi in kpis %}
+  <div class="stat{% if forloop.counter0 == accent_kpi %} stat-accent{% endif %}">
+    <span>{{ kpi.label }}</span>
+    <strong>
+      {% if kpi.format == 'int' %}{{ kpi.value|intdot }}
+      {% elif kpi.format == 'idr' %}{{ kpi.value|idr }}
+      {% else %}{{ kpi.value }}{% endif %}
+    </strong>
+    <em>{{ kpi.em }}</em>
+  </div>
+  {% endfor %}
+</div>
+
+{% if extra_stats %}
+<div class="grid grid-2 mb-1">
+  {% for item in extra_stats %}
+  <div class="stat"><span>{{ item.label }}</span><strong>{{ item.value|intdot }}</strong></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if charts %}
+<div class="grid {% if charts|length > 1 %}grid-2{% else %}grid-1{% endif %} mb-1">
+  {% for chart in charts %}
+  <section class="card">
+    <div class="card-hd">
+      <h2>{{ chart.title }}</h2>
+      {% if chart.subtitle %}<span class="muted">{{ chart.subtitle }}</span>{% endif %}
+    </div>
+    <div class="card-bd">
+      <div class="chart-bars">
+        {% for item in chart.items %}
+        <div class="chart-bar-row{% if chart.wide %} chart-bar-row-wide{% endif %}">
+          <div class="chart-bar-label{% if chart.wide %} chart-bar-label-wide{% endif %}" {% if chart.wide %}title="{{ item.label }}"{% endif %}>
+            {{ item.display|default:item.label }}
+          </div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill {{ chart.fill_class|default:'' }}" style="width: {{ item.width_pct }}%"></div>
+          </div>
+          <div class="chart-bar-value">{{ item.value|intdot }}</div>
+        </div>
+        {% empty %}
+        <p class="muted">Belum ada data.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if recent_batches %}
+<section class="card mb-1">
+  <div class="card-hd"><h2>{% if dashboard_type == 'auditor' %}Batch terbaru (audit){% else %}Batch produksi terbaru{% endif %}</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>Waktu</th><th>Batch</th><th>SKU</th><th>Lolos QC</th><th>Reject</th></tr></thead>
+        <tbody>
+          {% for batch in recent_batches %}
+          <tr>
+            <td data-label="Waktu">{{ batch.created_at|date:"d M Y H:i" }}</td>
+            <td data-label="Batch"><strong>{{ batch.batch_no }}</strong></td>
+            <td data-label="SKU">{{ batch.sku.code }}</td>
+            <td data-label="Lolos QC">{{ batch.qc_pass|intdot }}</td>
+            <td data-label="Reject">{{ batch.qc_reject|intdot }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recent_units %}
+<section class="card mb-1">
+  <div class="card-hd"><h2>Unit bal terbaru</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>QR</th><th>Batch</th><th>SKU</th><th>Status</th><th>Waktu</th></tr></thead>
+        <tbody>
+          {% for unit in recent_units %}
+          <tr>
+            <td data-label="QR"><strong>{{ unit.qr_code }}</strong></td>
+            <td data-label="Batch">{{ unit.batch.batch_no|default:"—" }}</td>
+            <td data-label="SKU">{{ unit.sku.code }}</td>
+            <td data-label="Status"><span class="badge badge-accent">{{ unit.get_status_display }}</span></td>
+            <td data-label="Waktu">{{ unit.created_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recent_tasks %}
+<section class="card mb-1">
+  <div class="card-hd"><h2>Task putaway terbaru</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>Unit</th><th>Lokasi tujuan</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for task in recent_tasks %}
+          <tr>
+            <td data-label="Unit"><strong>{{ task.unit.qr_code }}</strong></td>
+            <td data-label="Lokasi">{{ task.suggested_location.code }}</td>
+            <td data-label="Status"><span class="badge badge-accent">{{ task.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recent_orders %}
+<section class="card mb-1">
+  <div class="card-hd"><h2>Delivery order terbaru</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead><tr><th>DO</th><th>SO</th><th>Qty</th><th>Status</th><th>Kendaraan</th></tr></thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td data-label="DO"><strong>{{ order.do_no }}</strong></td>
+            <td data-label="SO">{{ order.sales_order.so_no }}</td>
+            <td data-label="Qty">{{ order.qty|intdot }}</td>
+            <td data-label="Status"><span class="badge badge-accent">{{ order.get_status_display }}</span></td>
+            <td data-label="Kendaraan">{{ order.vehicle|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-hd"><h2>Selamat datang, {{ user.get_full_name|default:user.username }}</h2><span class="badge badge-accent">{{ role_label }}</span></div>
+  <div class="card-bd">
+    <p>{{ welcome_text }}</p>
+    <p class="muted">Tenant aktif: <strong>{{ tenant.name }}</strong> · Butuh panduan? <a href="{% url 'help_center' %}">Bantuan &amp; FAQ</a></p>
+  </div>
+</section>
+{% endblock %}

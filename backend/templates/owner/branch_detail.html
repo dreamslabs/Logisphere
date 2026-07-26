@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ tenant.name }} — Cabang{% endblock %}
+{% block page_title %}Kelola · {{ tenant.name }}{% endblock %}
+{% block page_sub %}Edit profil cabang dan pengaturan modul{% endblock %}
+
+{% block content %}
+<div class="grid grid-3 mb-1">
+  <div class="stat"><span>Batch</span><strong>{{ stats.batches }}</strong></div>
+  <div class="stat"><span>Bal QR</span><strong>{{ stats.bal }}</strong></div>
+  <div class="stat"><span>Sales Order</span><strong>{{ stats.orders }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Profil cabang</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        {% for field in edit_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan</button>
+          <a class="btn btn-ghost" href="{% url 'owner_branches' %}">Kembali</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Operasional</h2></div>
+    <div class="card-bd">
+      <p class="muted">Setelah cabang dibuat, kelola lokasi, user, dan operasi harian dari menu modul MES/WMS.</p>
+      <div class="form-actions flex" style="margin-top:1rem">
+        <a class="btn btn-sm" href="{% url 'admin_sku' %}">Master SKU</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'admin_lokasi' %}">Master Lokasi</a>
+      </div>
+      {% if current_tenant.pk != tenant.pk %}
+      <hr class="divider" />
+      <form method="post" action="{% url 'switch_tenant' %}">
+        {% csrf_token %}
+        <input type="hidden" name="tenant_id" value="{{ tenant.pk }}" />
+        <input type="hidden" name="next" value="{% url 'dashboard' %}" />
+        <button class="btn btn-lime btn-sm" type="submit">Jadikan cabang aktif</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

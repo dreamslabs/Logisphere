@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% block title %}Dashboard — Logisphere{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Ringkasan operasional tenant {{ current_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-4 mb-1">
+  <div class="stat"><span>Batch produksi</span><strong>{{ stats.batches_today }}</strong><em>tercatat</em></div>
+  <div class="stat"><span>Lolos QC</span><strong>{{ stats.qc_pass|floatformat:0 }}</strong><em>batang</em></div>
+  <div class="stat"><span>Bal AVAILABLE</span><strong>{{ stats.available_bal }}</strong><em>siap kirim</em></div>
+  <div class="stat"><span>DO aktif</span><strong>{{ stats.open_do }}</strong><em>belum shipped</em></div>
+</div>
+
+<section class="card">
+  <div class="card-hd"><h2>Selamat datang, {{ user.get_full_name|default:user.username }}</h2><span class="badge badge-accent">{{ user.get_role_display }}</span></div>
+  <div class="card-bd">
+    <p>Anda login sebagai <strong>{{ user.get_role_display }}</strong> di tenant <strong>{{ current_tenant.name }}</strong>.</p>
+    <p class="muted">Gunakan menu sisi kiri untuk navigasi modul sesuai peran Anda. Butuh panduan? Buka <a href="{% url 'help_center' %}">Bantuan &amp; FAQ</a>.</p>
+  </div>
+</section>
+{% endblock %}

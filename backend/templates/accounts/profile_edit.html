@@ -1,0 +1,68 @@
+{% extends "layouts/app.html" %}
+{% block title %}Edit Profil — Logisphere{% endblock %}
+{% block page_title %}Edit Profil{% endblock %}
+{% block page_sub %}Perbarui data pribadi dan foto profil{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Foto Profil</h2></div>
+    <div class="card-bd">
+      <div class="profile-photo-preview">
+        {% if user.profile_photo %}
+          <img src="{{ user.profile_photo.url }}" alt="Foto {{ user.username }}" class="profile-photo-lg" />
+        {% else %}
+          <div class="avatar avatar-lg">{{ user.initials }}</div>
+        {% endif %}
+        <div>
+          <strong>{{ user.get_full_name|default:user.username }}</strong>
+          <p class="muted">{{ user.get_role_display }}</p>
+        </div>
+      </div>
+      <form method="post" enctype="multipart/form-data" class="profile-photo-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="photo" />
+        <div class="field">
+          <label for="id_profile_photo">Unggah foto baru</label>
+          {{ photo_form.profile_photo }}
+        </div>
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan Foto</button>
+        </div>
+      </form>
+      {% if user.profile_photo %}
+      <form method="post" class="profile-photo-remove">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="remove_photo" />
+        <button class="btn btn-ghost" type="submit">Hapus Foto</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Data Profil</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="profile" />
+        <div class="field">
+          <label>Username</label>
+          <input class="input" type="text" value="{{ user.username }}" disabled />
+        </div>
+        {% for field in profile_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan Profil</button>
+          <a class="btn btn-ghost" href="{% url 'dashboard' %}">Batal</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

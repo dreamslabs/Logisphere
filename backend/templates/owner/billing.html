@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Tagihan — Logisphere{% endblock %}
+{% block page_title %}Tagihan Platform{% endblock %}
+{% block page_sub %}Tagihan per cabang per bulan — tunggakan terpisah per periode{% endblock %}
+
+{% block content %}
+<div class="grid grid-4 mb-1">
+  <div class="stat"><span>Tarif platform</span><strong>{{ platform_rate|idr }}</strong><em>/ batang</em></div>
+  <div class="stat"><span>Tunggakan</span><strong>{{ summary.outstanding_amount|idr }}</strong><em>belum lunas</em></div>
+  <div class="stat"><span>Bulan berjalan</span><strong>{{ summary.current_month_amount|idr }}</strong><em>{{ summary.current_period }}</em></div>
+  <div class="stat"><span>Sudah lunas</span><strong>{{ summary.paid_amount|idr }}</strong><em>terbayar</em></div>
+</div>
+
+<section class="card">
+  <div class="card-hd"><h2>Riwayat tagihan per cabang</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <p class="muted" style="padding:0 0 1rem">
+      Pembayaran bulan ini <strong>tidak</strong> menutup tunggakan bulan sebelumnya. Setiap periode punya status sendiri.
+    </p>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Periode</th>
+            <th>Cabang</th>
+            <th>Batang QC</th>
+            <th>Tarif</th>
+            <th>Tagihan</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ledger in ledgers %}
+          <tr>
+            <td data-label="Periode"><strong>{{ ledger.period_label }}</strong></td>
+            <td data-label="Cabang">{{ ledger.tenant.name }}</td>
+            <td data-label="Batang">{{ ledger.stem_count|intdot }}</td>
+            <td data-label="Tarif">{{ ledger.rate_per_stem|idr }}</td>
+            <td data-label="Tagihan"><strong>{{ ledger.amount_idr|idr }}</strong></td>
+            <td data-label="Status">
+              <span class="badge {{ ledger.status_badge_class }}">{{ ledger.get_status_display }}</span>
+              {% if ledger.status == 'PAID' and ledger.paid_at %}
+              <br><span class="muted">{{ ledger.paid_at|date:"d M Y" }}</span>
+              {% elif ledger.status == 'INVOICED' %}
+              <br><span class="muted">Menunggu pembayaran</span>
+              {% elif ledger.period_label == summary.current_period %}
+              <br><span class="muted">Periode berjalan</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="muted">Belum ada data tagihan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

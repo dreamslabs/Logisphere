@@ -1,0 +1,42 @@
+{% if total > 0 %}
+<nav class="pagination" aria-label="Paginasi halaman">
+  <div class="pagination-summary">
+    Menampilkan <strong>{{ start_index }}–{{ end_index }}</strong> dari <strong>{{ total }}</strong> data
+    · Halaman <strong>{{ page_obj.number }}</strong> / <strong>{{ num_pages }}</strong>
+  </div>
+
+  {% if num_pages > 1 %}
+  <div class="pagination-controls">
+    {% if page_obj.has_previous %}
+      <a class="pagination-btn" href="?{% if query_string %}{{ query_string }}&{% endif %}{{ page_param }}=1" title="Halaman pertama">«</a>
+      <a class="pagination-btn" href="?{% if query_string %}{{ query_string }}&{% endif %}{{ page_param }}={{ page_obj.previous_page_number }}" title="Sebelumnya">‹</a>
+    {% else %}
+      <span class="pagination-btn is-disabled">«</span>
+      <span class="pagination-btn is-disabled">‹</span>
+    {% endif %}
+
+    <div class="pagination-numbers">
+      {% for p in page_range %}
+        {% if p %}
+          {% if p == page_obj.number %}
+            <span class="pagination-num is-active" aria-current="page">{{ p }}</span>
+          {% else %}
+            <a class="pagination-num" href="?{% if query_string %}{{ query_string }}&{% endif %}{{ page_param }}={{ p }}">{{ p }}</a>
+          {% endif %}
+        {% else %}
+          <span class="pagination-ellipsis">…</span>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_next %}
+      <a class="pagination-btn" href="?{% if query_string %}{{ query_string }}&{% endif %}{{ page_param }}={{ page_obj.next_page_number }}" title="Berikutnya">›</a>
+      <a class="pagination-btn" href="?{% if query_string %}{{ query_string }}&{% endif %}{{ page_param }}={{ num_pages }}" title="Halaman terakhir">»</a>
+    {% else %}
+      <span class="pagination-btn is-disabled">›</span>
+      <span class="pagination-btn is-disabled">»</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</nav>
+{% endif %}

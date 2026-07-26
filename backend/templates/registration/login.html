@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login — Logisphere</title>
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-visual">
+      <div>
+        <div class="chip" style="background:rgba(200,227,106,.2);color:#c8e36a;margin-bottom:1rem">MES · WMS · Audit</div>
+        <h1>Logisphere</h1>
+        <p>Jejak produksi, packing QR, gudang, dan outbound dalam satu sistem multi-tenant.</p>
+      </div>
+    </section>
+    <section class="login-panel">
+      <form class="login-card" method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <h2>Masuk aplikasi</h2>
+        <p class="sub">Gunakan akun demo dari seed data. Password: <strong>Logisphere123!</strong></p>
+
+        {% if form.errors %}
+          <div class="toast err">Username atau password salah.</div>
+        {% endif %}
+
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input type="text" name="username" id="id_username" autofocus required />
+        </div>
+        <div class="field">
+          <label for="id_password">Kata sandi</label>
+          <input type="password" name="password" id="id_password" required />
+        </div>
+        <button class="btn btn-block btn-lime" type="submit">Masuk</button>
+        <p class="muted mt-1" style="font-size:0.8rem;text-align:center">
+          Contoh: <code>owner</code>, <code>qc</code>, <code>warehouse</code>, <code>auditor</code>
+        </p>
+      </form>
+    </section>
+  </div>
+</body>
+</html>
