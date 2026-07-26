@@ -99,7 +99,7 @@
         </details>
         <details class="faq-item">
           <summary>Owner bisa lihat semua gudang di satu cabang?</summary>
-          <p>Ya. Owner, admin cabang, dan auditor default melihat <strong>semua gudang FG</strong> cabang aktif. Gunakan dropdown <strong>Gudang FG</strong> di topbar → <strong>Semua gudang</strong> atau filter satu gudang. Ringkasan per gudang ada di detail cabang (<code>/cabang/&lt;id&gt;/</code>) dan dashboard admin.</p>
+          <p>Ya, jika cabang mengaktifkan <strong>Pisahkan gudang FG dari cabang</strong> di Master → Pengaturan modul. Default: cabang dan gudang FG <strong>digabung</strong> (satu switcher cabang; gudang FG utama otomatis). Mode pisah: dropdown <strong>Gudang FG</strong> di topbar untuk filter per gudang atau <strong>Semua gudang</strong>. Ringkasan per gudang ada di detail cabang (<code>/cabang/&lt;id&gt;/</code>).</p>
         </details>
         <details class="faq-item">
           <summary>Operator gudang terkunci satu gudang?</summary>
@@ -356,7 +356,7 @@
         </details>
         <details class="faq-item">
           <summary>Dropdown Gudang FG di topbar</summary>
-          <p><strong>Operator gudang</strong>: wajib satu gudang aktif — inbound/putaway/inquiry scoped ke gudang itu.<br><strong>Owner / admin / auditor</strong>: default <strong>Semua gudang</strong> (lihat lintas gudang); bisa memfilter satu gudang jika perlu.</p>
+          <p><strong>Default (gabung)</strong>: pilih cabang → gudang FG utama otomatis; tidak ada dropdown gudang terpisah.<br><strong>Mode pisah</strong> (toggle di Pengaturan modul): <strong>Operator gudang</strong> wajib satu gudang aktif; <strong>owner / admin / auditor</strong> bisa <strong>Semua gudang</strong> atau filter satu gudang.</p>
         </details>
         <details class="faq-item">
           <summary>Putaway ke gudang lain</summary>

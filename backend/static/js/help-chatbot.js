@@ -134,7 +134,7 @@
     },
     {
       keywords: ["gudang fg", "gudang aktif", "semua gudang", "filter gudang", "isolasi gudang", "per gudang", "gudang asal", "stok gudang", "wh-", "lintas gudang"],
-      answer: "Stok FG dikunci per gudang: SO memilih gudang asal, DO mengalokasikan dari gudang itu. Owner/admin default lihat semua gudang; operator gudang terkunci satu gudang aktif.",
+      answer: "Default: cabang dan gudang FG digabung (gudang utama otomatis). Mode pisah: aktifkan di Master → Pengaturan modul. Stok tetap per gudang; SO/DO scoped ke gudang asal.",
       hash: "gudang-fg",
       label: "Gudang FG & isolasi stok",
     },

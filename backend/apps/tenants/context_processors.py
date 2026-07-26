@@ -48,17 +48,30 @@ def tenant_context(request):
     can_filter_warehouse = False
     warehouse_scope_required = False
     warehouse_viewing_all = False
+    warehouse_scope_separated = False
+    warehouse_scope_merged = True
     if tenant and user and user.is_authenticated:
         from apps.operations.warehouse_utils import (
             fg_warehouses_for_tenant,
+            tenant_fg_scope_merged,
+            tenant_fg_scope_separated,
             user_scopes_warehouse,
             user_views_all_warehouses,
         )
 
         accessible_fg_warehouses = list(fg_warehouses_for_tenant(tenant))
         warehouse_scope_required = user_scopes_warehouse(user)
-        can_switch_warehouse = len(accessible_fg_warehouses) > 1 and warehouse_scope_required
-        can_filter_warehouse = len(accessible_fg_warehouses) > 0 and user_views_all_warehouses(user)
+        warehouse_scope_separated = tenant_fg_scope_separated(tenant)
+        warehouse_scope_merged = tenant_fg_scope_merged(tenant)
+        multi_fg = len(accessible_fg_warehouses) > 1
+        can_switch_warehouse = (
+            warehouse_scope_separated and multi_fg and warehouse_scope_required
+        )
+        can_filter_warehouse = (
+            warehouse_scope_separated
+            and multi_fg
+            and user_views_all_warehouses(user)
+        )
         warehouse_viewing_all = can_filter_warehouse and current_warehouse is None
 
     return {
@@ -71,6 +84,8 @@ def tenant_context(request):
         "can_filter_warehouse": can_filter_warehouse,
         "warehouse_viewing_all": warehouse_viewing_all,
         "warehouse_scope_required": warehouse_scope_required,
+        "warehouse_scope_separated": warehouse_scope_separated,
+        "warehouse_scope_merged": warehouse_scope_merged,
         "supply_modules": supply_modules,
         "tenant_features": tenant_features,
         "tenant_groups": tenant_groups,

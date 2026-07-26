@@ -72,6 +72,9 @@ def set_active_tenant(request, tenant):
         return False
     request.session[SESSION_TENANT_KEY] = tenant.pk
     request.tenant = tenant
+    from apps.operations.warehouse_utils import sync_warehouse_after_tenant_change
+
+    sync_warehouse_after_tenant_change(request, tenant)
     return True
 
 

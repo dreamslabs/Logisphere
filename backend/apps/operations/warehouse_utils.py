@@ -42,6 +42,16 @@ def user_views_all_warehouses(user) -> bool:
     return user.role in WAREHOUSE_VIEW_ALL_ROLES
 
 
+def tenant_fg_scope_separated(tenant) -> bool:
+    if tenant is None:
+        return False
+    return bool(tenant.fg_warehouse_scope_separated)
+
+
+def tenant_fg_scope_merged(tenant) -> bool:
+    return not tenant_fg_scope_separated(tenant)
+
+
 def resolve_active_warehouse(request, tenant):
     if tenant is None:
         return None
@@ -49,6 +59,14 @@ def resolve_active_warehouse(request, tenant):
     fg_list = list(fg_warehouses_for_tenant(tenant))
     if not fg_list:
         return None
+
+    merged = tenant_fg_scope_merged(tenant)
+
+    if merged and not user_scopes_warehouse(request.user):
+        wh = default_fg_warehouse(tenant)
+        if wh:
+            request.session[SESSION_WAREHOUSE_KEY] = wh.pk
+        return wh
 
     wh_id = request.session.get(SESSION_WAREHOUSE_KEY)
     if wh_id:
@@ -61,7 +79,42 @@ def resolve_active_warehouse(request, tenant):
         request.session[SESSION_WAREHOUSE_KEY] = wh.pk
         return wh
 
+    if merged:
+        wh = default_fg_warehouse(tenant)
+        if wh:
+            request.session[SESSION_WAREHOUSE_KEY] = wh.pk
+        return wh
+
     return None
+
+
+def sync_warehouse_after_tenant_change(request, tenant):
+    """Sesuaikan gudang aktif setelah ganti cabang."""
+    fg_list = list(fg_warehouses_for_tenant(tenant))
+    if not fg_list:
+        clear_active_warehouse(request)
+        return
+
+    if tenant_fg_scope_merged(tenant):
+        if user_scopes_warehouse(request.user):
+            wh_id = request.session.get(SESSION_WAREHOUSE_KEY)
+            if wh_id:
+                for wh in fg_list:
+                    if wh.pk == wh_id:
+                        set_active_warehouse(request, wh)
+                        return
+            set_active_warehouse(request, fg_list[0])
+        else:
+            wh = default_fg_warehouse(tenant)
+            if wh:
+                set_active_warehouse(request, wh)
+        return
+
+    wh_id = request.session.get(SESSION_WAREHOUSE_KEY)
+    if wh_id and not any(wh.pk == wh_id for wh in fg_list):
+        clear_active_warehouse(request)
+    elif user_scopes_warehouse(request.user) and not wh_id:
+        set_active_warehouse(request, fg_list[0])
 
 
 def clear_active_warehouse(request):

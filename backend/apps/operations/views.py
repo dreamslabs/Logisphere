@@ -74,6 +74,7 @@ from .warehouse_utils import (
     filter_units_pending_inbound,
     get_request_warehouse,
     set_active_warehouse,
+    tenant_fg_scope_merged,
     unit_belongs_to_warehouse,
     user_scopes_warehouse,
     user_views_all_warehouses,
@@ -89,6 +90,14 @@ def health_check(request):
 def switch_warehouse(request):
     tenant = get_request_tenant(request)
     from .models import Warehouse
+
+    if tenant_fg_scope_merged(tenant) and not user_scopes_warehouse(request.user):
+        messages.info(
+            request,
+            "Cabang dan gudang FG digabung. Aktifkan pisah gudang di Master → Pengaturan modul.",
+        )
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+        return redirect(next_url)
 
     wh_id = (request.POST.get("warehouse_id") or "").strip()
     if not wh_id and user_views_all_warehouses(request.user):
@@ -855,6 +864,10 @@ def admin_modul(request):
             module_form.save(tenant)
             policy_form.save()
             tenant.refresh_from_db()
+            from .warehouse_utils import resolve_active_warehouse, sync_warehouse_after_tenant_change
+
+            sync_warehouse_after_tenant_change(request, tenant)
+            request.warehouse = resolve_active_warehouse(request, tenant)
             audit_update(request, "tenant_module", tenant, before, tenant=tenant)
             messages.success(request, "Pengaturan modul cabang disimpan.")
             return redirect("admin_modul")

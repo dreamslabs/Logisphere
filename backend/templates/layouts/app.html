@@ -131,7 +131,7 @@
               <span class="tenant-switcher-copy">
                 <span class="tenant-switcher-kicker">Cabang aktif</span>
                 <strong class="tenant-switcher-name">{{ current_tenant.name }}</strong>
-                <span class="tenant-switcher-slug">{{ current_tenant.slug }}</span>
+                <span class="tenant-switcher-slug">{% if warehouse_scope_merged and current_warehouse %}{{ current_tenant.slug }} · {{ current_warehouse.code }}{% else %}{{ current_tenant.slug }}{% endif %}</span>
               </span>
               <span class="tenant-switcher-chevron" aria-hidden="true"></span>
             </button>

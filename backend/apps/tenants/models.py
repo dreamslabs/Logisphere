@@ -57,6 +57,14 @@ class Tenant(models.Model):
         default=20,
         help_text="Jumlah slop per bal saat agregasi packing realistis.",
     )
+    fg_warehouse_scope_separated = models.BooleanField(
+        default=False,
+        verbose_name="Pisahkan gudang FG dari cabang",
+        help_text=(
+            "Nonaktif (default): cabang aktif = gudang FG utama otomatis. "
+            "Aktif: dropdown gudang terpisah di header; owner/admin bisa filter per gudang."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

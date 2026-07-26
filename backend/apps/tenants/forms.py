@@ -118,6 +118,7 @@ class TenantPolicyForm(ModelForm):
             "packing_bungkus_per_slop",
             "packing_slop_per_bal",
             "variance_tolerance_pct",
+            "fg_warehouse_scope_separated",
         ]
         labels = {
             "fifo_policy": "Kebijakan FIFO tenant",
@@ -125,10 +126,15 @@ class TenantPolicyForm(ModelForm):
             "packing_bungkus_per_slop": "Bungkus per slop (packing realistis)",
             "packing_slop_per_bal": "Slop per bal (packing realistis)",
             "variance_tolerance_pct": "Toleransi variance inbound (%)",
+            "fg_warehouse_scope_separated": "Pisahkan gudang FG dari cabang",
         }
         help_texts = {
             "fifo_policy": "Aktifkan jika ingin FIFO — enforcement juga butuh toggle di modul.",
             "putaway_required": "Wajib lokasi rak — enforcement juga butuh toggle di modul.",
+            "fg_warehouse_scope_separated": (
+                "Nonaktif (default): cabang aktif otomatis memakai gudang FG utama. "
+                "Aktif: tampilkan dropdown gudang terpisah di header."
+            ),
         }
         widgets = {
             "packing_bungkus_per_slop": forms.NumberInput(attrs={"class": "input", "min": 1}),
@@ -138,7 +144,7 @@ class TenantPolicyForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("fifo_policy", "putaway_required"):
+        for name in ("fifo_policy", "putaway_required", "fg_warehouse_scope_separated"):
             if name in self.fields:
                 self.fields[name].widget.attrs.setdefault("class", "toggle-input")
 
