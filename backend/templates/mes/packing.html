@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}MES Packing — Logisphere{% endblock %}
+{% block page_title %}MES · Packing & Agregasi QR{% endblock %}
+{% block page_sub %}Daftar bungkus & pita cukai dengan filter terpisah{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Bungkus + Pita Cukai</h2></div>
+    <div class="card-bd">
+      <form class="filter-bar" method="get">
+        <div class="field" style="margin:0"><label>Cari QR</label><input name="q" value="{{ filters.q }}" /></div>
+        <div class="field" style="margin:0"><label>SKU</label>
+          <select name="sku"><option value="">Semua</option>{% for s in skus %}<option value="{{ s.id }}" {% if filters.sku == s.id|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>{% endfor %}</select>
+        </div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter bungkus</button></div>
+      </form>
+      <div class="list-scan mt-1">
+        {% for u in bungkus %}
+        <div class="item"><code>{{ u.qr_code }}</code><span class="badge badge-ok">{% if u.regulatory_label %}{{ u.regulatory_label.seri_label }}{% else %}—{% endif %}</span></div>
+        {% endfor %}
+      </div>
+      {% paginate_bar page_obj %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Stok pita</h2></div>
+    <div class="card-bd">
+      <form class="filter-bar" method="get">
+        {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}" />{% endif %}
+        {% if filters.sku %}<input type="hidden" name="sku" value="{{ filters.sku }}" />{% endif %}
+        <div class="field" style="margin:0"><label>Status pita</label>
+          <select name="label_status"><option value="">Semua</option>
+            <option value="AVAILABLE" {% if filters.label_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
+            <option value="APPLIED" {% if filters.label_status == 'APPLIED' %}selected{% endif %}>Applied</option>
+            <option value="ISSUED" {% if filters.label_status == 'ISSUED' %}selected{% endif %}>Issued</option>
+          </select>
+        </div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter pita</button><a class="btn btn-ghost btn-sm" href="{% url 'mes_packing' %}">Reset</a></div>
+      </form>
+      <div class="list-scan genealogy-list mt-1">
+        {% for l in labels %}
+        <div class="item"><code>{{ l.seri_label }}</code><span class="badge">{{ l.get_status_display }}</span></div>
+        {% endfor %}
+      </div>
+      {% paginate_bar labels_page page_param='label_page' %}
+    </div>
+  </section>
+</div>
+{% endblock %}

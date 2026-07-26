@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ worker.username }} — Pekerja{% endblock %}
+{% block page_title %}Kelola · {{ worker.username }}{% endblock %}
+{% block page_sub %}{{ worker.get_role_display }} · {{ worker.email }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Penempatan cabang</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="branches" />
+        <div class="field">
+          {{ branch_form.branches.label_tag }}
+          {{ branch_form.branches }}
+          {% if branch_form.branches.errors %}<span class="field-error">{{ branch_form.branches.errors.0 }}</span>{% endif %}
+        </div>
+        <button class="btn btn-lime" type="submit">Simpan penempatan</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Aksi akun</h2></div>
+    <div class="card-bd">
+      <p class="muted">Login pekerja ini via JWT API atau halaman login web dengan username/password yang dibuat saat penambahan.</p>
+      <div class="form-actions flex">
+        <a class="btn btn-ghost" href="{% url 'owner_workers' %}">Kembali</a>
+        {% if worker.is_active %}
+        <form method="post" onsubmit="return confirm('Nonaktifkan akun ini?')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="deactivate" />
+          <button class="btn btn-ghost" type="submit">Nonaktifkan</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

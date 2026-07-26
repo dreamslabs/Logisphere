@@ -1,0 +1,386 @@
+{% load static pagination_tags role_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{% block title %}Logisphere{% endblock %}</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app" id="app-shell">
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigasi utama">
+      <div class="brand">
+        <div class="brand-mark">L</div>
+        <div class="brand-copy">
+          <strong>Logisphere</strong>
+          <small>{% if current_tenant %}{{ current_tenant.name }}{% else %}Platform{% endif %}</small>
+        </div>
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" aria-label="Ciutkan sidebar" title="Ciutkan sidebar">
+          <span aria-hidden="true">‹</span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Utama</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}" title="Dashboard"><span class="nav-icon">⌂</span><span class="nav-text">Dashboard</span></a>
+
+        {% if user|is_platform_user %}
+        <div class="nav-label">Platform</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'platform_tenant_list' or request.resolver_match.url_name == 'platform_tenant_create' or request.resolver_match.url_name == 'platform_tenant_detail' %}active{% endif %}" href="{% url 'platform_tenant_list' %}" title="Kelola Pabrik"><span class="nav-icon">🏭</span><span class="nav-text">Kelola Pabrik</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'platform_billing' %}active{% endif %}" href="{% url 'platform_billing' %}" title="Billing"><span class="nav-icon">₨</span><span class="nav-text">Billing</span></a>
+        {% endif %}
+
+        {% if user|has_role:'qc_officer,packing_operator,tenant_owner,tenant_admin' %}
+        <div class="nav-label">MES</div>
+        {% if user|has_role:'qc_officer,tenant_owner,tenant_admin' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'mes_qc' %}active{% endif %}" href="{% url 'mes_qc' %}" title="Pelinting + QC"><span class="nav-icon">✓</span><span class="nav-text">Pelinting + QC</span></a>
+        {% endif %}
+        {% if user|has_role:'packing_operator,tenant_owner,tenant_admin' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'mes_packing' %}active{% endif %}" href="{% url 'mes_packing' %}" title="Packing + QR"><span class="nav-icon">▦</span><span class="nav-text">Packing + QR</span></a>
+        {% endif %}
+        {% endif %}
+
+        {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
+        <div class="nav-label">WMS</div>
+        {% if not current_tenant or current_tenant.module_inbound_enabled %}
+        {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'wms_inbound' %}active{% endif %}" href="{% url 'wms_inbound' %}" title="Inbound FG"><span class="nav-icon">↓</span><span class="nav-text">Inbound FG</span></a>
+        {% endif %}
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'wms_putaway' %}active{% endif %}" href="{% url 'wms_putaway' %}" title="Putaway"><span class="nav-icon">⇢</span><span class="nav-text">Putaway</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'wms_inquiry' %}active{% endif %}" href="{% url 'wms_inquiry' %}" title="Inquiry QR"><span class="nav-icon">⌕</span><span class="nav-text">Inquiry QR</span></a>
+        {% endif %}
+
+        {% if user|has_role:'logistics,tenant_owner,tenant_admin' %}
+        <div class="nav-label">Outbound</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_so' %}active{% endif %}" href="{% url 'outbound_so' %}" title="SO / DO"><span class="nav-icon">≡</span><span class="nav-text">SO / DO</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_pick' %}active{% endif %}" href="{% url 'outbound_pick' %}" title="Picking"><span class="nav-icon">☑</span><span class="nav-text">Picking</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_load' %}active{% endif %}" href="{% url 'outbound_load' %}" title="Load Scan"><span class="nav-icon">⛟</span><span class="nav-text">Load Scan</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_ship' %}active{% endif %}" href="{% url 'outbound_ship' %}" title="Confirm Ship"><span class="nav-icon">➜</span><span class="nav-text">Confirm Ship</span></a>
+        {% endif %}
+
+        <div class="nav-label">Lainnya</div>
+        {% if user|is_owner_user %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'owner_branches' or request.resolver_match.url_name == 'owner_branch_create' or request.resolver_match.url_name == 'owner_branch_detail' %}active{% endif %}" href="{% url 'owner_branches' %}" title="Cabang Pabrik"><span class="nav-icon">🏢</span><span class="nav-text">Cabang Pabrik</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'owner_workers' or request.resolver_match.url_name == 'owner_worker_detail' %}active{% endif %}" href="{% url 'owner_workers' %}" title="Tim Pekerja"><span class="nav-icon">👥</span><span class="nav-text">Tim Pekerja</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'owner_billing' %}active{% endif %}" href="{% url 'owner_billing' %}" title="Tagihan"><span class="nav-icon">₨</span><span class="nav-text">Tagihan</span></a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'help_center' %}active{% endif %}" href="{% url 'help_center' %}" title="Bantuan &amp; FAQ"><span class="nav-icon">?</span><span class="nav-text">Bantuan &amp; FAQ</span></a>
+        {% if user|has_role:'tenant_owner,tenant_admin' %}
+        <div class="nav-label">Admin</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'admin_sku' %}active{% endif %}" href="{% url 'admin_sku' %}" title="Master SKU"><span class="nav-icon">▤</span><span class="nav-text">Master SKU</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'admin_lokasi' %}active{% endif %}" href="{% url 'admin_lokasi' %}" title="Master Lokasi"><span class="nav-icon">⚙</span><span class="nav-text">Master Lokasi</span></a>
+        {% endif %}
+        {% if user|has_role:'auditor' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'portal_audit' %}active{% endif %}" href="{% url 'portal_audit' %}" title="Portal Audit"><span class="nav-icon">◉</span><span class="nav-text">Portal Audit</span></a>
+        {% endif %}
+        {% if user|show_django_admin %}
+        <a class="nav-link" href="/admin/" title="Django Admin"><span class="nav-icon">⚙</span><span class="nav-text">Django Admin</span></a>
+        {% endif %}
+      </div>
+      <div class="sidebar-foot" data-initial="{{ user.initials }}">
+        <strong class="sidebar-foot-role">{{ user.get_role_display }}</strong>
+        <span class="sidebar-foot-user">{{ user.username }}</span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="mobile-topbar">
+        <button type="button" class="menu-toggle" id="mobile-menu-toggle" aria-label="Buka menu" aria-expanded="false" aria-controls="app-sidebar">
+          <span></span>
+        </button>
+        <div class="mobile-topbar-copy">
+          <strong class="mobile-topbar-title" id="mobile-topbar-title">Logisphere</strong>
+          <span class="mobile-topbar-sub" id="mobile-topbar-sub"></span>
+        </div>
+        <div class="mobile-topbar-actions">
+          {% if user.role == 'tenant_owner' and billing_notification_count %}
+          <a class="mobile-topbar-notif" href="{% url 'owner_billing' %}" aria-label="{{ billing_notification_count }} notifikasi tagihan">
+            <span aria-hidden="true">🔔</span>
+            <span class="mobile-topbar-notif-badge">{{ billing_notification_count }}</span>
+          </a>
+          {% endif %}
+          <button type="button" class="mobile-topbar-profile" id="mobile-topbar-profile" aria-label="Profil {{ user.username }}">
+            {% if user.profile_photo %}
+              <img src="{{ user.profile_photo.url }}" alt="" class="avatar avatar-img" />
+            {% else %}
+              <span class="avatar">{{ user.initials }}</span>
+            {% endif %}
+          </button>
+        </div>
+      </div>
+      <header class="topbar">
+        <div class="topbar-leading">
+          <button type="button" class="topbar-sidebar-btn" id="topbar-sidebar-btn" aria-label="Ciutkan sidebar" title="Ciutkan sidebar">
+            <span aria-hidden="true">☰</span>
+          </button>
+          <div class="page-head">
+          <h1 id="page-title">{% block page_title %}Logisphere{% endblock %}</h1>
+          <p id="page-sub">{% block page_sub %}Sistem MES + WMS multi-tenant{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          {% if user.role == 'tenant_owner' %}
+          <div class="notif-menu" data-notif-menu>
+            <button type="button" class="notif-trigger" aria-expanded="false" aria-label="Notifikasi tagihan">
+              <span aria-hidden="true">🔔</span>
+              {% if billing_notification_count %}
+              <span class="notif-badge">{{ billing_notification_count }}</span>
+              {% endif %}
+            </button>
+            <div class="notif-dropdown" hidden>
+              <div class="notif-dropdown-hd">
+                <strong>Notifikasi Tagihan</strong>
+                {% if billing_notification_count %}
+                <form method="post" action="{% url 'owner_notifications_read' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="notif-mark-all">Tandai dibaca</button>
+                </form>
+                {% endif %}
+              </div>
+              {% if billing_notifications %}
+              <ul class="notif-list">
+                {% for notif in billing_notifications %}
+                <li>
+                  <a href="{% url 'owner_billing' %}">
+                    <strong>Tagihan {{ notif.ledger.period_label }}</strong>
+                    <span>{{ notif.message }}</span>
+                    <small>{{ notif.created_at|date:"d M Y H:i" }}</small>
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              <p class="notif-empty">Tidak ada notifikasi baru.</p>
+              {% endif %}
+              <a class="notif-footer" href="{% url 'owner_billing' %}">Lihat semua tagihan</a>
+            </div>
+          </div>
+          {% endif %}
+          {% if can_switch_tenant %}
+          <form method="post" action="{% url 'switch_tenant' %}" class="tenant-switcher">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <label class="sr-only" for="tenant-switcher-select">Pilih pabrik</label>
+            <select id="tenant-switcher-select" name="tenant_id" class="tenant-switcher-select" onchange="this.form.submit()">
+              {% for t in accessible_tenants %}
+              <option value="{{ t.pk }}" {% if current_tenant.pk == t.pk %}selected{% endif %}>{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% elif current_tenant %}
+          <span class="chip">{{ current_tenant.slug }}</span>
+          {% else %}
+          <span class="chip">platform</span>
+          {% endif %}
+          <div class="profile-menu" data-profile-menu>
+            <button type="button" class="profile-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="profile-dropdown">
+              <span class="profile-name">{{ user.username }}</span>
+              {% if user.profile_photo %}
+                <img src="{{ user.profile_photo.url }}" alt="" class="avatar avatar-img" />
+              {% else %}
+                <span class="avatar">{{ user.initials }}</span>
+              {% endif %}
+            </button>
+            <div class="profile-dropdown" id="profile-dropdown" hidden>
+              <div class="profile-dropdown-head">
+                {% if user.profile_photo %}
+                  <img src="{{ user.profile_photo.url }}" alt="" class="avatar avatar-md avatar-img" />
+                {% else %}
+                  <span class="avatar avatar-md">{{ user.initials }}</span>
+                {% endif %}
+                <div>
+                  <strong>{{ user.get_full_name|default:user.username }}</strong>
+                  <small>{{ user.get_role_display }}</small>
+                  <small class="muted">{{ user.email }}</small>
+                </div>
+              </div>
+              <div class="profile-dropdown-links">
+                <a href="{% url 'help_center' %}">Bantuan &amp; FAQ</a>
+                <a href="{% url 'profile_edit' %}">Edit Profil</a>
+                <a href="{% url 'profile_settings' %}">Pengaturan</a>
+                {% if user|show_django_admin %}
+                <a href="/admin/">Django Admin</a>
+                {% endif %}
+              </div>
+              <form method="post" action="{% url 'logout' %}" class="profile-dropdown-logout">
+                {% csrf_token %}
+                <button type="submit">Keluar</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="toast {% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% endif %}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  {% include "includes/mobile_nav.html" %}
+  {% include "includes/help_chatbot.html" %}
+  <script src="{% static 'js/help-chatbot.js' %}"></script>
+  <script src="{% static 'js/form-modal.js' %}"></script>
+  {% block page_scripts %}{% endblock %}
+  <script>
+    (function () {
+      var menu = document.querySelector("[data-profile-menu]");
+      if (!menu) return;
+      var trigger = menu.querySelector(".profile-trigger");
+      var dropdown = menu.querySelector(".profile-dropdown");
+      var mobileProfile = document.getElementById("mobile-topbar-profile");
+      function closeMenu() {
+        dropdown.hidden = true;
+        if (trigger) trigger.setAttribute("aria-expanded", "false");
+      }
+      function openMenu() {
+        dropdown.hidden = false;
+        if (trigger) trigger.setAttribute("aria-expanded", "true");
+      }
+      function toggleMenu(e) {
+        if (e) e.stopPropagation();
+        if (dropdown.hidden) openMenu();
+        else closeMenu();
+      }
+      if (trigger) trigger.addEventListener("click", toggleMenu);
+      if (mobileProfile) mobileProfile.addEventListener("click", toggleMenu);
+      document.addEventListener("click", function (e) {
+        if (!menu.contains(e.target) && e.target !== mobileProfile && !(mobileProfile && mobileProfile.contains(e.target))) {
+          closeMenu();
+        }
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeMenu();
+      });
+    })();
+    (function () {
+      var menu = document.querySelector("[data-notif-menu]");
+      if (!menu) return;
+      var trigger = menu.querySelector(".notif-trigger");
+      var dropdown = menu.querySelector(".notif-dropdown");
+      function closeMenu() {
+        dropdown.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+      }
+      trigger.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var open = dropdown.hidden;
+        closeMenu();
+        if (open) {
+          dropdown.hidden = false;
+          trigger.setAttribute("aria-expanded", "true");
+        }
+      });
+      document.addEventListener("click", function (e) {
+        if (!menu.contains(e.target)) closeMenu();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeMenu();
+      });
+    })();
+    (function () {
+      var shell = document.getElementById("app-shell");
+      var sidebar = document.getElementById("app-sidebar");
+      var collapseBtn = document.getElementById("sidebar-collapse-btn");
+      var topbarBtn = document.getElementById("topbar-sidebar-btn");
+      var mobileToggle = document.getElementById("mobile-menu-toggle");
+      var mobileNavMenuBtn = document.getElementById("mobile-nav-menu-btn");
+      var backdrop = document.getElementById("sidebar-backdrop");
+      var STORAGE_KEY = "logisphere_sidebar_collapsed";
+
+      if (!shell || !sidebar) return;
+
+      function isMobile() {
+        return window.matchMedia("(max-width: 980px)").matches;
+      }
+
+      function setCollapsed(collapsed) {
+        shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (collapseBtn) {
+          collapseBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
+        }
+        if (topbarBtn) {
+          topbarBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
+        }
+        if (!isMobile()) {
+          try {
+            if (collapsed) sessionStorage.setItem(STORAGE_KEY, "1");
+            else sessionStorage.removeItem(STORAGE_KEY);
+          } catch (err) {}
+        }
+      }
+
+      function openMobileSidebar() {
+        sidebar.classList.add("is-open");
+        if (backdrop) backdrop.classList.add("is-open");
+        if (mobileToggle) mobileToggle.setAttribute("aria-expanded", "true");
+        if (mobileNavMenuBtn) mobileNavMenuBtn.setAttribute("aria-expanded", "true");
+        document.body.classList.add("mobile-nav-open");
+      }
+
+      function closeMobileSidebar() {
+        sidebar.classList.remove("is-open");
+        if (backdrop) backdrop.classList.remove("is-open");
+        if (mobileToggle) mobileToggle.setAttribute("aria-expanded", "false");
+        if (mobileNavMenuBtn) mobileNavMenuBtn.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("mobile-nav-open");
+      }
+
+      function toggleSidebar() {
+        if (isMobile()) {
+          if (sidebar.classList.contains("is-open")) closeMobileSidebar();
+          else openMobileSidebar();
+          return;
+        }
+        setCollapsed(!shell.classList.contains("sidebar-collapsed"));
+      }
+
+      if (collapseBtn) collapseBtn.addEventListener("click", toggleSidebar);
+      if (topbarBtn) topbarBtn.addEventListener("click", toggleSidebar);
+      if (mobileToggle) mobileToggle.addEventListener("click", toggleSidebar);
+      if (mobileNavMenuBtn) mobileNavMenuBtn.addEventListener("click", toggleSidebar);
+      if (backdrop) backdrop.addEventListener("click", closeMobileSidebar);
+
+      sidebar.querySelectorAll(".nav-link").forEach(function (link) {
+        link.addEventListener("click", function () {
+          if (isMobile()) closeMobileSidebar();
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && isMobile()) closeMobileSidebar();
+      });
+
+      window.addEventListener("resize", function () {
+        if (!isMobile()) closeMobileSidebar();
+      });
+
+      try {
+        if (!isMobile() && sessionStorage.getItem(STORAGE_KEY) === "1") {
+          setCollapsed(true);
+        }
+      } catch (err) {}
+    })();
+    (function () {
+      var mobileTitle = document.getElementById("mobile-topbar-title");
+      var mobileSub = document.getElementById("mobile-topbar-sub");
+      var pageTitle = document.getElementById("page-title");
+      var pageSub = document.getElementById("page-sub");
+      if (mobileTitle && pageTitle) mobileTitle.textContent = pageTitle.textContent;
+      if (mobileSub && pageSub) {
+        mobileSub.textContent = pageSub.textContent;
+        mobileSub.hidden = !pageSub.textContent.trim();
+      }
+    })();
+  </script>
+</body>
+</html>

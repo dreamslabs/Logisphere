@@ -1,0 +1,97 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Admin Lokasi — Logisphere{% endblock %}
+{% block page_title %}Admin · Master Lokasi{% endblock %}
+{% block page_sub %}CRUD lokasi · filter tidak ikut paginasi{% endblock %}
+
+{% block content %}
+<div class="master-admin-links mb-1">
+  <a class="btn btn-ghost btn-sm" href="{% url 'admin_sku' %}">Master SKU</a>
+  <a class="btn btn-sm" href="{% url 'admin_lokasi' %}">Master Lokasi</a>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>{% if edit_form %}Edit{% else %}Tambah{% endif %} lokasi</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{% if edit_form %}update{% else %}create{% endif %}" />
+        {% if edit_form %}<input type="hidden" name="pk" value="{{ edit_form.instance.pk }}" />{% endif %}
+        {% with f=edit_form|default:form %}
+        {% for field in f %}
+        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        {% endwith %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan</button>
+          {% if edit_form %}<a class="btn btn-ghost" href="{% url 'admin_lokasi' %}">Batal</a>{% endif %}
+        </div>
+      </form>
+      <hr class="divider" />
+      <h3>Pengaturan modul</h3>
+      <form method="post" class="module-toggle-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="modules" />
+        <div class="field module-toggle">
+          <label class="toggle-row">
+            {{ module_form.module_inbound_enabled }}
+            <span>
+              <strong>{{ module_form.module_inbound_enabled.label }}</strong>
+              <small class="muted">{{ module_form.module_inbound_enabled.help_text }}</small>
+            </span>
+          </label>
+        </div>
+        <div class="form-actions flex">
+          <button class="btn btn-sm" type="submit">Simpan modul</button>
+        </div>
+      </form>
+      <hr class="divider" />
+      <h3>Policy tenant</h3>
+      <div class="kpi-mini">
+        <div><span>Inbound FG</span><strong>{% if tenant.module_inbound_enabled %}Aktif{% else %}Nonaktif{% endif %}</strong></div>
+        <div><span>FIFO</span><strong>{% if tenant.fifo_policy %}Ya{% else %}Tidak{% endif %}</strong></div>
+        <div><span>Putaway wajib</span><strong>{% if tenant.putaway_required %}Ya{% else %}Tidak{% endif %}</strong></div>
+        <div><span>Toleransi</span><strong>{{ tenant.variance_tolerance_pct }}%</strong></div>
+        <div><span>Profil</span><strong>{{ tenant.industry_profile }}</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Struktur lokasi</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <form class="filter-bar" method="get">
+        <div class="field" style="margin:0"><label>Cari kode</label><input name="q" value="{{ filters.q }}" /></div>
+        <div class="field" style="margin:0"><label>Zona</label>
+          <select name="zone"><option value="">Semua</option>
+            {% for val,label in form.fields.zone_type.choices %}
+            <option value="{{ val }}" {% if filters.zone == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'admin_lokasi' %}">Reset</a></div>
+      </form>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Kode</th><th>Tipe</th><th>Parent</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% for loc in locations %}
+            <tr>
+              <td data-label="Kode" class="mono">{{ loc.code }}</td>
+              <td data-label="Tipe">{{ loc.get_zone_type_display }}</td>
+              <td data-label="Parent">{{ loc.parent_code|default:"—" }}</td>
+              <td data-label="Aksi" class="row-actions">
+                <a class="btn btn-ghost btn-sm" href="?edit={{ loc.pk }}&{{ query_string }}">Edit</a>
+                <form method="post" class="inline-form" onsubmit="return confirm('Hapus lokasi?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ loc.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% paginate_bar page_obj %}
+    </div>
+  </section>
+</div>
+{% endblock %}

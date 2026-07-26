@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}WMS Putaway — Logisphere{% endblock %}
+{% block page_title %}WMS · Putaway{% endblock %}
+{% block page_sub %}Konfirmasi putaway · filter & paginasi{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Konfirmasi putaway</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <div class="field"><label>{{ confirm_form.qr_code.label }}</label>{{ confirm_form.qr_code }}</div>
+        <div class="field"><label>{{ confirm_form.location_code.label }}</label>{{ confirm_form.location_code }}</div>
+        <button class="btn btn-lime btn-block" type="submit">Konfirmasi → AVAILABLE</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Antrian putaway</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <form class="filter-bar" method="get">
+        <div class="field" style="margin:0"><label>Cari QR / lokasi</label><input name="q" value="{{ filters.q }}" /></div>
+        <div class="field" style="margin:0"><label>Status</label>
+          <select name="status"><option value="">Semua</option>
+            <option value="QUEUED" {% if filters.status == 'QUEUED' %}selected{% endif %}>Queued</option>
+            <option value="IN_PROGRESS" {% if filters.status == 'IN_PROGRESS' %}selected{% endif %}>In progress</option>
+            <option value="DONE" {% if filters.status == 'DONE' %}selected{% endif %}>Done</option>
+          </select>
+        </div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'wms_putaway' %}">Reset</a></div>
+      </form>
+      <div class="table-wrap">
+        <table class="stack-table cols-3">
+          <thead><tr><th>QR</th><th>Usulan</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for t in tasks %}
+            <tr>
+              <td data-label="QR" class="mono">{{ t.unit.qr_code }}</td>
+              <td data-label="Usulan">{{ t.suggested_location.code }}</td>
+              <td data-label="Status"><span class="badge">{{ t.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% paginate_bar page_obj %}
+    </div>
+  </section>
+</div>
+{% endblock %}

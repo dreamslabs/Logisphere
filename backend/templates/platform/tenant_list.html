@@ -1,0 +1,87 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Kelola Pabrik — Logisphere{% endblock %}
+{% block page_title %}Platform · Kelola Pabrik{% endblock %}
+{% block page_sub %}Daftar tenant, owner, dan status operasional cabang{% endblock %}
+
+{% block content %}
+<div class="owner-quick-links mb-1">
+  <a class="btn btn-sm btn-ghost" href="{% url 'dashboard' %}">← Dashboard</a>
+  <a class="btn btn-lime btn-sm" href="{% url 'platform_tenant_create' %}">+ Tambah pabrik</a>
+</div>
+
+<div class="grid grid-3 mb-1">
+  <div class="stat"><span>Total pabrik aktif</span><strong>{{ tenant_total }}</strong><em>cabang terdaftar</em></div>
+  <div class="stat"><span>Total owner</span><strong>{{ owner_count }}</strong><em>akun owner</em></div>
+  <div class="stat"><span>Nonaktif</span><strong>{{ inactive_count }}</strong><em>pabrik dinonaktifkan</em></div>
+</div>
+
+<section class="card">
+  <div class="card-hd">
+    <h2>Daftar pabrik</h2>
+  </div>
+  <div class="card-bd" style="padding-top:0">
+    <form class="filter-bar" method="get">
+      <div class="field" style="margin:0">
+        <label>Cari</label>
+        <input name="q" value="{{ filters.q }}" placeholder="nama / kode cabang / owner" />
+      </div>
+      <div class="field" style="margin:0">
+        <label>Status</label>
+        <select name="status">
+          <option value="">Semua</option>
+          <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Aktif</option>
+          <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Nonaktif</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-sm" type="submit">Filter</button>
+        <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_list' %}">Reset</a>
+      </div>
+    </form>
+    <div class="table-wrap" style="margin-top:0.75rem">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Nama pabrik</th>
+            <th>Kode cabang</th>
+            <th>Owner</th>
+            <th>Anggota</th>
+            <th>Batch</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tenant in tenants %}
+          <tr>
+            <td data-label="Nama"><strong>{{ tenant.name }}</strong></td>
+            <td data-label="Kode cabang" class="mono">{{ tenant.slug }}</td>
+            <td data-label="Owner">
+              {% for membership in tenant.memberships.all %}
+                {% if membership.user.role == 'tenant_owner' %}
+                <span class="badge badge-accent">{{ membership.user.username }}</span>
+                {% endif %}
+              {% empty %}
+                <span class="muted">—</span>
+              {% endfor %}
+            </td>
+            <td data-label="Anggota">{{ tenant.user_count }}</td>
+            <td data-label="Batch">{{ tenant.batch_count }}</td>
+            <td data-label="Status">
+              {% if tenant.is_active %}<span class="badge badge-ok">Aktif</span>{% else %}<span class="badge badge-warn">Nonaktif</span>{% endif %}
+            </td>
+            <td data-label="Aksi">
+              <a class="btn btn-ghost btn-sm" href="{% url 'platform_tenant_detail' tenant.pk %}">Kelola</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="muted">Tidak ada pabrik yang cocok dengan filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% paginate_bar page_obj %}
+  </div>
+</section>
+{% endblock %}

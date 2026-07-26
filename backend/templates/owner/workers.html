@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% block title %}Pekerja — Logisphere{% endblock %}
+{% block page_title %}Tim Pekerja{% endblock %}
+{% block page_sub %}Buat akun pekerja per divisi · penempatan per cabang{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Tambah pekerja</h2></div>
+    <div class="card-bd">
+      <p class="muted">Pekerja hanya bisa login ke cabang yang Anda pilih. Data tidak bocor ke owner lain.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create" />
+        {% for field in create_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-lime" type="submit">Simpan pekerja</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Daftar pekerja</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Username</th><th>Role</th><th>Cabang</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for worker in workers %}
+            <tr>
+              <td data-label="Username"><strong>{{ worker.username }}</strong></td>
+              <td data-label="Role">{{ worker.get_role_display }}</td>
+              <td data-label="Cabang">
+                {% for m in worker.tenant_memberships.all %}
+                  <span class="badge badge-accent">{{ m.tenant.slug }}</span>
+                {% endfor %}
+              </td>
+              <td data-label="Status">{% if worker.is_active %}<span class="badge badge-ok">Aktif</span>{% else %}<span class="badge badge-warn">Nonaktif</span>{% endif %}</td>
+              <td data-label=""><a class="btn btn-ghost btn-sm" href="{% url 'owner_worker_detail' worker.pk %}">Kelola</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="muted">Belum ada pekerja.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

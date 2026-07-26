@@ -1,0 +1,302 @@
+from django.db import models
+
+
+class ProductSKU(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="skus")
+    code = models.CharField(max_length=32)
+    name = models.CharField(max_length=120)
+    stems_per_pack = models.PositiveSmallIntegerField(default=16)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ("tenant", "code")
+        ordering = ["code"]
+        indexes = [
+            models.Index(fields=["tenant", "is_active"], name="sku_tenant_active_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class Warehouse(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="warehouses")
+    code = models.CharField(max_length=32)
+    name = models.CharField(max_length=120)
+    warehouse_type = models.CharField(max_length=16, choices=[("RM", "RM"), ("FG", "FG")])
+
+    class Meta:
+        unique_together = ("tenant", "code")
+
+    def __str__(self):
+        return self.code
+
+
+class Location(models.Model):
+    class ZoneType(models.TextChoices):
+        RM = "RM", "Raw Material"
+        FG = "FG", "Finished Goods"
+        QUARANTINE = "QUARANTINE", "Quarantine"
+        STAGING_OUT = "STAGING_OUT", "Staging Out"
+        REGULATORY = "REGULATORY", "Regulatory Vault"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="locations")
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, related_name="locations")
+    code = models.CharField(max_length=32)
+    zone_type = models.CharField(max_length=16, choices=ZoneType.choices, default=ZoneType.FG)
+    parent_code = models.CharField(max_length=32, blank=True)
+    capacity_bal = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("tenant", "code")
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.code
+
+
+class Supplier(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="suppliers")
+    code = models.CharField(max_length=32)
+    name = models.CharField(max_length=120)
+
+    class Meta:
+        unique_together = ("tenant", "code")
+
+    def __str__(self):
+        return self.name
+
+
+class Customer(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="customers")
+    code = models.CharField(max_length=32)
+    name = models.CharField(max_length=120)
+
+    class Meta:
+        unique_together = ("tenant", "code")
+
+    def __str__(self):
+        return self.name
+
+
+class RegulatoryLabel(models.Model):
+    class Status(models.TextChoices):
+        RECEIVED = "RECEIVED", "Received"
+        AVAILABLE = "AVAILABLE", "Available"
+        ISSUED = "ISSUED", "Issued to packing"
+        APPLIED = "APPLIED", "Applied"
+        DAMAGED = "DAMAGED", "Damaged"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="labels")
+    seri_label = models.CharField(max_length=32)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.AVAILABLE)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "seri_label")
+        ordering = ["seri_label"]
+
+    def __str__(self):
+        return self.seri_label
+
+
+class ProductionBatch(models.Model):
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="batches")
+    batch_no = models.CharField(max_length=32)
+    sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT, related_name="batches")
+    operator_code = models.CharField(max_length=32)
+    shift = models.CharField(max_length=16, default="A")
+    gross_qty = models.PositiveIntegerField(default=0)
+    qc_pass = models.PositiveIntegerField(default=0)
+    qc_reject = models.PositiveIntegerField(default=0)
+    reject_notes = models.TextField(blank=True)
+    status = models.CharField(max_length=16, default="POSTED")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "batch_no")
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["tenant", "-created_at"], name="batch_tenant_created_idx"),
+        ]
+
+    def __str__(self):
+        return self.batch_no
+
+
+class PackagingUnit(models.Model):
+    class Level(models.TextChoices):
+        BUNGKUS = "BUNGKUS", "Bungkus"
+        SLOP = "SLOP", "Slop"
+        BAL = "BAL", "Bal"
+
+    class Status(models.TextChoices):
+        IN_PRODUCTION = "IN_PRODUCTION", "In production"
+        PENDING_RECEIPT = "PENDING_RECEIPT", "Pending receipt"
+        RECEIVED = "RECEIVED", "Received"
+        AVAILABLE = "AVAILABLE", "Available"
+        RESERVED = "RESERVED", "Reserved"
+        PICKED = "PICKED", "Picked"
+        LOADED = "LOADED", "Loaded"
+        SHIPPED = "SHIPPED", "Shipped"
+        QUARANTINE = "QUARANTINE", "Quarantine"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="packaging_units")
+    qr_code = models.CharField(max_length=64)
+    sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT, related_name="packaging_units")
+    batch = models.ForeignKey(ProductionBatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="units")
+    unit_level = models.CharField(max_length=16, choices=Level.choices)
+    parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PRODUCTION)
+    location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, related_name="units")
+    regulatory_label = models.ForeignKey(
+        RegulatoryLabel, on_delete=models.SET_NULL, null=True, blank=True, related_name="applied_units"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "qr_code")
+        ordering = ["qr_code"]
+        indexes = [
+            models.Index(fields=["tenant", "status"], name="unit_tenant_status_idx"),
+            models.Index(fields=["tenant", "unit_level"], name="unit_tenant_level_idx"),
+        ]
+
+    def __str__(self):
+        return self.qr_code
+
+
+class InboundFGDraft(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        PARTIAL = "PARTIAL", "Partial"
+        COMPLETE = "COMPLETE", "Complete"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="inbound_drafts")
+    draft_no = models.CharField(max_length=32)
+    batch = models.ForeignKey(ProductionBatch, on_delete=models.PROTECT, related_name="inbound_drafts")
+    expected_bal = models.PositiveSmallIntegerField(default=1)
+    received_bal = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("tenant", "draft_no")
+
+    def __str__(self):
+        return self.draft_no
+
+
+class PutawayTask(models.Model):
+    class Status(models.TextChoices):
+        QUEUED = "QUEUED", "Queued"
+        IN_PROGRESS = "IN_PROGRESS", "In progress"
+        DONE = "DONE", "Done"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="putaway_tasks")
+    unit = models.ForeignKey(PackagingUnit, on_delete=models.CASCADE, related_name="putaway_tasks")
+    suggested_location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="suggested_tasks")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["tenant", "status"], name="putaway_tenant_status_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.unit.qr_code} → {self.suggested_location.code}"
+
+
+class SalesOrder(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        PARTIAL = "PARTIAL", "Partial"
+        FULFILLED = "FULFILLED", "Fulfilled"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="sales_orders")
+    so_no = models.CharField(max_length=32)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="sales_orders")
+    sku = models.ForeignKey(ProductSKU, on_delete=models.PROTECT)
+    qty_ordered = models.PositiveSmallIntegerField()
+    qty_shipped = models.PositiveSmallIntegerField(default=0)
+    requested_date = models.DateField()
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("tenant", "so_no")
+        indexes = [
+            models.Index(fields=["tenant", "status"], name="so_tenant_status_idx"),
+        ]
+
+    def __str__(self):
+        return self.so_no
+
+
+class DeliveryOrder(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        ALLOCATED = "ALLOCATED", "Allocated"
+        PICKING = "PICKING", "Picking"
+        LOADING = "LOADING", "Loading"
+        SHIPPED = "SHIPPED", "Shipped"
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="delivery_orders")
+    do_no = models.CharField(max_length=32)
+    sales_order = models.ForeignKey(SalesOrder, on_delete=models.PROTECT, related_name="delivery_orders")
+    qty = models.PositiveSmallIntegerField()
+    vehicle = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    shipped_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("tenant", "do_no")
+        indexes = [
+            models.Index(fields=["tenant", "status"], name="do_tenant_status_idx"),
+        ]
+
+    def __str__(self):
+        return self.do_no
+
+
+class DeliveryOrderLine(models.Model):
+    delivery_order = models.ForeignKey(DeliveryOrder, on_delete=models.CASCADE, related_name="lines")
+    unit = models.ForeignKey(PackagingUnit, on_delete=models.PROTECT, related_name="do_lines")
+    pick_status = models.CharField(max_length=16, default="RESERVED")
+    load_status = models.CharField(max_length=16, default="PENDING")
+
+    class Meta:
+        unique_together = ("delivery_order", "unit")
+
+
+class HelpChatLog(models.Model):
+    tenant = models.ForeignKey(
+        "tenants.Tenant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="help_chat_logs",
+    )
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="help_chat_logs",
+    )
+    question = models.CharField(max_length=500)
+    matched_intent = models.CharField(max_length=64, blank=True)
+    matched_label = models.CharField(max_length=120, blank=True)
+    was_matched = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.question[:60]}…" if len(self.question) > 60 else self.question

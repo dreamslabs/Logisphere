@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ tenant.name }} — Platform{% endblock %}
+{% block page_title %}Kelola · {{ tenant.name }}{% endblock %}
+{% block page_sub %}Edit pabrik, assign owner, pantau ringkasan operasional{% endblock %}
+
+{% block content %}
+<div class="grid grid-4 mb-1">
+  <div class="stat"><span>Batch</span><strong>{{ stats.batches }}</strong></div>
+  <div class="stat"><span>Bal QR</span><strong>{{ stats.bal }}</strong></div>
+  <div class="stat"><span>Sales Order</span><strong>{{ stats.orders }}</strong></div>
+  <div class="stat"><span>Anggota</span><strong>{{ stats.members }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Data pabrik</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update" />
+        {% for field in edit_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan perubahan</button>
+          <a class="btn btn-ghost" href="{% url 'platform_tenant_list' %}">Kembali</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Owner pabrik</h2></div>
+    <div class="card-bd">
+      <p class="muted">Owner dapat mengelola operasional pabrik ini. Satu owner bisa mengelola banyak pabrik.</p>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Username</th><th>Email</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% for membership in owners %}
+            <tr>
+              <td data-label="Username"><strong>{{ membership.user.username }}</strong>{% if membership.is_primary %} <span class="badge badge-info">Utama</span>{% endif %}</td>
+              <td data-label="Email">{{ membership.user.email }}</td>
+              <td data-label="Aksi">
+                <form method="post" class="inline-form" onsubmit="return confirm('Hapus owner dari pabrik ini?')">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove_owner" />
+                  <input type="hidden" name="membership_id" value="{{ membership.pk }}" />
+                  <button class="btn btn-ghost btn-sm" type="submit">Hapus</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="muted">Belum ada owner. Tambahkan di bawah.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <hr class="divider" />
+      <h3>Tambah / assign owner</h3>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assign_owner" />
+        {% for field in assign_form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+          {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-sm" type="submit">Assign owner</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

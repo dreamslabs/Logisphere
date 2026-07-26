@@ -1,0 +1,92 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Billing Platform — Logisphere{% endblock %}
+{% block page_title %}Billing Platform{% endblock %}
+{% block page_sub %}Kelola tarif, tagihan per bulan, dan status pembayaran{% endblock %}
+
+{% block content %}
+<div class="grid grid-4 mb-1">
+  <div class="stat"><span>Tarif platform</span><strong>{{ platform_rate|idr }}</strong><em>/ batang</em></div>
+  <div class="stat"><span>Tunggakan</span><strong>{{ summary.outstanding_amount|idr }}</strong><em>belum lunas</em></div>
+  <div class="stat"><span>Bulan berjalan</span><strong>{{ summary.current_month_amount|idr }}</strong><em>{{ summary.current_period }}</em></div>
+  <div class="stat"><span>Sudah lunas</span><strong>{{ summary.paid_amount|idr }}</strong><em>terbayar</em></div>
+</div>
+
+<section class="card mb-1">
+  <div class="card-hd"><h2>Tarif platform</h2></div>
+  <div class="card-bd">
+    <form method="post" class="flex" style="gap:0.75rem;align-items:flex-end;flex-wrap:wrap">
+      {% csrf_token %}
+      <div class="field" style="margin:0">
+        <label>Tarif per batang (IDR)</label>
+        <input class="input" type="number" step="0.01" name="rate_per_stem" value="{{ config.rate_per_stem }}" />
+      </div>
+      <button class="btn btn-lime" type="submit">Simpan tarif</button>
+      <button class="btn" type="submit" name="action" value="sync">Sinkronkan tagihan</button>
+    </form>
+    <p class="muted" style="margin-top:0.75rem">
+      Status: <span class="badge badge-warn">Terbuka</span> periode berjalan ·
+      <span class="badge badge-info">Ditagihkan</span> menunggu bayar ·
+      <span class="badge badge-ok">Lunas</span> sudah dibayar.
+    </p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-hd"><h2>Tagihan per pabrik &amp; periode</h2></div>
+  <div class="card-bd" style="padding-top:0">
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead>
+          <tr>
+            <th>Periode</th>
+            <th>Pabrik</th>
+            <th>Batang QC</th>
+            <th>Tarif</th>
+            <th>Tagihan</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ledger in ledgers %}
+          <tr>
+            <td data-label="Periode"><strong>{{ ledger.period_label }}</strong></td>
+            <td data-label="Pabrik">{{ ledger.tenant.name }}</td>
+            <td data-label="Batang">{{ ledger.stem_count|intdot }}</td>
+            <td data-label="Tarif">{{ ledger.rate_per_stem|idr }}</td>
+            <td data-label="Tagihan"><strong>{{ ledger.amount_idr|idr }}</strong></td>
+            <td data-label="Status">
+              <span class="badge {{ ledger.status_badge_class }}">{{ ledger.get_status_display }}</span>
+            </td>
+            <td data-label="Aksi">
+              {% if ledger.status == 'OPEN' and ledger.stem_count > 0 %}
+              <form method="post" style="display:inline">
+                {% csrf_token %}
+                <input type="hidden" name="ledger_action" value="invoice" />
+                <input type="hidden" name="ledger_id" value="{{ ledger.id }}" />
+                <button class="btn btn-sm" type="submit">Tagihkan</button>
+              </form>
+              {% elif ledger.status == 'INVOICED' %}
+              <form method="post" style="display:inline">
+                {% csrf_token %}
+                <input type="hidden" name="ledger_action" value="pay" />
+                <input type="hidden" name="ledger_id" value="{{ ledger.id }}" />
+                <button class="btn btn-sm btn-lime" type="submit">Tandai lunas</button>
+              </form>
+              {% elif ledger.status == 'PAID' and ledger.paid_at %}
+              <span class="muted">{{ ledger.paid_at|date:"d M Y" }}</span>
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="muted">Belum ada data tagihan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

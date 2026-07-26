@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Outbound Pick — Logisphere{% endblock %}
+{% block page_title %}Outbound · Pick List{% endblock %}
+{% block page_sub %}{% if do %}DO {{ do.do_no }}{% else %}Tidak ada DO PICKING{% endif %}{% endblock %}
+
+{% block content %}
+{% if pick_dos %}
+<form class="filter-bar" method="get">
+  <div class="field" style="margin:0"><label>Pilih DO</label>
+    <select name="do" onchange="this.form.submit()">
+      {% for d in pick_dos %}
+      <option value="{{ d.pk }}" {% if do and do.pk == d.pk %}selected{% endif %}>{{ d.do_no }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+{% endif %}
+
+{% if do %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Scan pick</h2></div>
+    <div class="card-bd">
+      <div class="list-scan">
+        {% for line in lines %}
+        <div class="item"><code>{{ line.unit.qr_code }}</code><span class="badge badge-ok">{{ line.pick_status }}</span></div>
+        {% endfor %}
+      </div>
+      {% if lines_page %}{% paginate_bar lines_page %}{% endif %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-hd"><h2>Pick list</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <div class="table-wrap">
+        <table class="stack-table cols-3">
+          <thead><tr><th>QR</th><th>Pick</th><th>Load</th></tr></thead>
+          <tbody>
+            {% for line in lines %}
+            <tr>
+              <td data-label="QR" class="mono">{{ line.unit.qr_code }}</td>
+              <td data-label="Pick">{{ line.pick_status }}</td>
+              <td data-label="Load">{{ line.load_status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% else %}
+<div class="toast warn">Belum ada Delivery Order berstatus PICKING.</div>
+{% endif %}
+{% endblock %}
