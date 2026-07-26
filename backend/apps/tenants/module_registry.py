@@ -393,6 +393,8 @@ def feature_required(feature_key: str):
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return view_func(request, *args, **kwargs)
             from apps.tenants.middleware import get_request_tenant
 
             tenant = get_request_tenant(request)

@@ -32,6 +32,8 @@ def module_required(module_name):
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return view_func(request, *args, **kwargs)
             tenant = get_request_tenant(request)
             if module_name == "inbound" and not tenant.module_inbound_enabled:
                 raise PermissionDenied("Modul Inbound FG tidak aktif untuk tenant ini.")
