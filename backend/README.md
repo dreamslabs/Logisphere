@@ -2,7 +2,14 @@
 
 Aplikasi MES + WMS multi-tenant dengan Django 5, SQLite (sementara), dan Docker.
 
-**Dokumentasi alur aplikasi:** [FLOW.md](./FLOW.md) — peran, state machine, alur MES→WMS→Outbound→Audit, dan status implementasi per modul.
+## Dokumentasi
+
+| Dokumen | Isi |
+| :--- | :--- |
+| [FLOW.md](./FLOW.md) | Alur MES→WMS→Outbound, state machine, status implementasi |
+| [FIELD.md](./FIELD.md) | Peta CRUD operasional per role (lapangan & admin) |
+| [OWNER.md](./OWNER.md) | Panduan owner: cabang, tim, tagihan, onboarding |
+| `/help/` → **Owner Pabrik** | FAQ interaktif + chatbot bantuan |
 
 ## Jalankan dengan Docker
 
@@ -34,19 +41,37 @@ python manage.py runserver 0.0.0.0:8000
 
 | Peran | Username | Halaman utama |
 | :--- | :--- | :--- |
-| Superadmin platform | `superadmin` | `/platform/` (kelola pabrik & owner) |
-| Owner (2 pabrik) | `owner` | `/cabang/` · switcher topbar |
-| Owner pabrik 2 | `owner2` | `/` (PT Kretek Nusantara) |
-| Tenant admin | `admin` | `/master/lokasi/` |
+| Superadmin platform | `superadmin` | `/` (Dashboard Platform) |
+| Owner pabrik | `owner1` … `owner5` | `/` · `/cabang/` (10 cabang per owner) |
+| Tenant admin | `admin` | `/master/lokasi/` (cabang `o1-cab01`) |
 | QC officer | `qc` | `/mes/qc/` |
 | Packing operator | `packing` | `/mes/packing/` |
 | Warehouse | `warehouse` | `/wms/inbound/` |
 | Logistics | `logistics` | `/outbound/so/` |
 | Auditor Bea Cukai | `auditor` | `/portal/audit/` |
 
+**Kode cabang contoh:** `o1-cab01` … `o5-cab10`
+
+## Platform & owner (URL penting)
+
+| URL | Fungsi |
+| :--- | :--- |
+| `/` | Dashboard (owner / superadmin / staff sesuai role) |
+| `/platform/pabrik/` | Superadmin: daftar & kelola tenant |
+| `/platform/billing/` | Superadmin: tarif & tagihan platform |
+| `/cabang/` | Owner: daftar cabang |
+| `/cabang/baru/` | Owner: tambah cabang |
+| `/cabang/pekerja/` | Owner: tim pekerja |
+| `/cabang/tagihan/` | Owner: riwayat tagihan platform |
+| `/help/#owner` | FAQ owner |
+| `/master/sku/` | Admin: master SKU |
+| `/master/customer/` | Admin: master customer |
+| `/master/gudang/` | Admin: master gudang |
+| `/master/lokasi/` | Admin: master lokasi rak |
+
 ## Fitur list (pagination & filter)
 
-- **Pagination:** 5 data per halaman (seed 10 record → 2 halaman)
+- **Pagination:** umumnya 5–10 data per halaman (daftar pabrik platform: 10/halaman)
 - **Filter diterapkan dulu**, baru paginasi — parameter filter (`q`, `status`, dll.) **tidak hilang** saat pindah halaman
 - Tombol **Reset** mengembalikan filter tanpa mengubah pagination logic
 
@@ -55,28 +80,37 @@ python manage.py runserver 0.0.0.0:8000
 | Modul | Create | Read | Update | Delete |
 | :--- | :---: | :---: | :---: | :---: |
 | MES QC (batch) | ✅ | ✅ + filter/pagination | ✅ | ✅ |
+| MES Packing (QR + pita) | ✅ | ✅ + filter/pagination | ✅ label | ✅ label |
+| Master SKU | ✅ | ✅ + filter/pagination | ✅ | ✅ |
+| Master Customer | ✅ | ✅ + filter/pagination | ✅ | ✅ |
+| Master Gudang | ✅ | ✅ + filter/pagination | ✅ | ✅ |
 | Master Lokasi | ✅ | ✅ + filter/pagination | ✅ | ✅ |
 | Outbound SO | ✅ | ✅ + filter/pagination | ✅ | ✅ |
-| WMS Inbound | ✅ receive scan | ✅ + filter/pagination | — | — |
+| Delivery Order | ✅ + alokasi | ✅ + filter/pagination | ✅ | ✅ |
+| Outbound Pick / Load | ✅ scan | ✅ | ✅ status | — |
+| WMS Inbound | ✅ receive scan | ✅ + filter/pagination | ✅ draft auto | — |
 | WMS Putaway | ✅ konfirmasi | ✅ + filter/pagination | — | — |
 | Outbound Ship | — | ✅ | ✅ confirm ship | — |
-| MES Packing | — | ✅ + filter/pagination | — | — |
 | Portal Audit | — | ✅ + filter/pagination | — | — |
+| Cabang (owner) | ✅ | ✅ + pagination | ✅ | — |
+| Tim pekerja (owner) | ✅ | ✅ | ✅ penempatan | ✅ nonaktif |
 | Bantuan & FAQ | — | ✅ panduan per modul | — | — |
-| Chatbot Bantuan | — | ✅ arahkan ke FAQ | — | — |
-| Log pertanyaan chatbot | ✅ | — | — | — (lihat Django Admin) |
-| Delivery Order | — | ✅ list | — | — (belum form CRUD) |
-| Packaging QR / Label | — | ✅ | — | — (belum form CRUD) |
+| Supplier | — | — | — | — (Django Admin) |
 
-Untuk CRUD penuh semua entitas, gunakan **Django Admin** (`/admin/`) sebagai superadmin.
+Detail per role: [FIELD.md](./FIELD.md). Koreksi edge case: **Django Admin** (`/admin/`).
 
+## Data demo (`seed_demo`)
 
-Perintah `seed_demo` membuat **10 record** untuk:
-- SKU, lokasi, supplier, customer, pita cukai (Seri 1–10)
-- batch produksi, unit kemasan QR, inbound draft, putaway task
-- sales order & delivery order
+```bash
+python manage.py seed_demo --force
+```
 
-Tenant demo: **PT Mitra Kretek Sejahtera**
+Membuat:
+
+- **5 owner** × **10 cabang** = **50 tenant**
+- **20 record** per entitas utama per cabang (SKU, batch, customer, SO/DO, inbound, putaway, dll.)
+- Ledger tagihan platform (beberapa periode)
+- Pekerja demo di cabang pertama owner1 (`o1-cab01`)
 
 ## Keamanan (konfigurasi)
 
@@ -91,12 +125,10 @@ Untuk produksi: set `DJANGO_DEBUG=False`, aktifkan HTTPS flags, ganti `SECRET_KE
 
 ## Autentikasi JWT (API)
 
-Login JWT untuk owner, pekerja, dan superadmin:
-
 ```bash
 curl -X POST http://localhost:8000/api/auth/token/ \
   -H "Content-Type: application/json" \
-  -d '{"username":"owner","password":"Logisphere123!"}'
+  -d '{"username":"owner1","password":"Logisphere123!"}'
 ```
 
 Response: `access`, `refresh`, `role`, `tenants` (daftar cabang yang boleh diakses).
@@ -107,7 +139,7 @@ Response: `access`, `refresh`, `role`, `tenants` (daftar cabang yang boleh diaks
 | `/api/auth/token/refresh/` | POST | Perbarui access token |
 | `/api/auth/me/` | GET | Profil user + cabang (`Authorization: Bearer <token>`) |
 
-Web UI tetap memakai session login di `/login/`.
+Web UI memakai session login di `/login/`. Switcher cabang aktif memakai session browser.
 
 ## Billing & pekerja
 

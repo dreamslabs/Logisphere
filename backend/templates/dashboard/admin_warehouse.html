@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load pagination_tags %}
+{% block title %}Master Gudang — Logisphere{% endblock %}
+{% block page_title %}Admin · Master Gudang{% endblock %}
+{% block page_sub %}Gudang FG/RM — prasyarat lokasi rak{% endblock %}
+
+{% block content %}
+{% include "includes/master_nav.html" with active="gudang" %}
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>{% if edit_form %}Edit{% else %}Tambah{% endif %} gudang</h2></div>
+    <div class="card-bd">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{% if edit_form %}update{% else %}create{% endif %}" />
+        {% if edit_form %}<input type="hidden" name="pk" value="{{ edit_obj.pk }}" />{% endif %}
+        {% with f=edit_form|default:form %}
+        {% for field in f %}
+        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        {% endwith %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan</button>
+          {% if edit_form %}<a class="btn btn-ghost" href="{% url 'admin_warehouse' %}">Batal</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Daftar gudang</h2></div>
+    <div class="card-bd" style="padding-top:0">
+      <form class="filter-bar" method="get">
+        <div class="field" style="margin:0"><label>Cari</label><input name="q" value="{{ filters.q }}" placeholder="kode / nama" /></div>
+        <div class="filter-actions"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="{% url 'admin_warehouse' %}">Reset</a></div>
+      </form>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Kode</th><th>Nama</th><th>Tipe</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% for w in warehouses %}
+            <tr>
+              <td data-label="Kode" class="mono">{{ w.code }}</td>
+              <td data-label="Nama">{{ w.name }}</td>
+              <td data-label="Tipe">{{ w.get_warehouse_type_display }}</td>
+              <td data-label="Aksi" class="row-actions">
+                <a class="btn btn-ghost btn-sm" href="?edit={{ w.pk }}&{{ query_string }}">Edit</a>
+                <form method="post" class="inline-form" onsubmit="return confirm('Hapus gudang?')">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="pk" value="{{ w.pk }}" /><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>
+              </td>
+            </tr>
+            {% empty %}<tr><td colspan="4">Belum ada gudang.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% paginate_bar page_obj %}
+    </div>
+  </section>
+</div>
+{% endblock %}

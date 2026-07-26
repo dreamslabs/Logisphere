@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.forms import ModelForm
 
-from .models import Tenant, TenantMembership
+from .models import OwnerSupplyProfile, Tenant, TenantMembership
 
 User = get_user_model()
 
@@ -203,3 +203,22 @@ def attach_owner_to_branch(user, tenant, make_active=False):
         membership.is_primary = True
         membership.save()
     return membership
+
+
+class OwnerSupplyProfileForm(ModelForm):
+    class Meta:
+        model = OwnerSupplyProfile
+        fields = ["acts_as_supplier", "supply_name", "supply_code"]
+        labels = {
+            "acts_as_supplier": "Owner memasok bahan baku ke cabang",
+            "supply_name": "Nama supplier (tampilan di cabang)",
+            "supply_code": "Kode supplier di master cabang",
+        }
+        help_texts = {
+            "acts_as_supplier": "Aktifkan jika Anda (owner) yang menyediakan bahan baku ke cabang, bukan supplier eksternal.",
+            "supply_code": "Contoh: OWNER-SUPPLY — otomatis dibuat di cabang yang diaktifkan.",
+        }
+        widgets = {
+            "supply_name": forms.TextInput(attrs={"class": "input"}),
+            "supply_code": forms.TextInput(attrs={"class": "input"}),
+        }

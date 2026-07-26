@@ -19,71 +19,26 @@
           <strong>Logisphere</strong>
           <small>{% if current_tenant %}{{ current_tenant.name }}{% else %}Platform{% endif %}</small>
         </div>
-        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" aria-label="Ciutkan sidebar" title="Ciutkan sidebar">
-          <span aria-hidden="true">‹</span>
-        </button>
       </div>
       <div class="nav-group">
-        <div class="nav-label">Utama</div>
-        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}" title="Dashboard"><span class="nav-icon">⌂</span><span class="nav-text">Dashboard</span></a>
-
-        {% if user|is_platform_user %}
-        <div class="nav-label">Platform</div>
-        <a class="nav-link {% if request.resolver_match.url_name == 'platform_tenant_list' or request.resolver_match.url_name == 'platform_tenant_create' or request.resolver_match.url_name == 'platform_tenant_detail' %}active{% endif %}" href="{% url 'platform_tenant_list' %}" title="Kelola Pabrik"><span class="nav-icon">🏭</span><span class="nav-text">Kelola Pabrik</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'platform_billing' %}active{% endif %}" href="{% url 'platform_billing' %}" title="Billing"><span class="nav-icon">₨</span><span class="nav-text">Billing</span></a>
-        {% endif %}
-
-        {% if user|has_role:'qc_officer,packing_operator,tenant_owner,tenant_admin' %}
-        <div class="nav-label">MES</div>
-        {% if user|has_role:'qc_officer,tenant_owner,tenant_admin' %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'mes_qc' %}active{% endif %}" href="{% url 'mes_qc' %}" title="Pelinting + QC"><span class="nav-icon">✓</span><span class="nav-text">Pelinting + QC</span></a>
-        {% endif %}
-        {% if user|has_role:'packing_operator,tenant_owner,tenant_admin' %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'mes_packing' %}active{% endif %}" href="{% url 'mes_packing' %}" title="Packing + QR"><span class="nav-icon">▦</span><span class="nav-text">Packing + QR</span></a>
-        {% endif %}
-        {% endif %}
-
-        {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
-        <div class="nav-label">WMS</div>
-        {% if not current_tenant or current_tenant.module_inbound_enabled %}
-        {% if user|has_role:'warehouse,tenant_owner,tenant_admin' %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'wms_inbound' %}active{% endif %}" href="{% url 'wms_inbound' %}" title="Inbound FG"><span class="nav-icon">↓</span><span class="nav-text">Inbound FG</span></a>
-        {% endif %}
-        {% endif %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'wms_putaway' %}active{% endif %}" href="{% url 'wms_putaway' %}" title="Putaway"><span class="nav-icon">⇢</span><span class="nav-text">Putaway</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'wms_inquiry' %}active{% endif %}" href="{% url 'wms_inquiry' %}" title="Inquiry QR"><span class="nav-icon">⌕</span><span class="nav-text">Inquiry QR</span></a>
-        {% endif %}
-
-        {% if user|has_role:'logistics,tenant_owner,tenant_admin' %}
-        <div class="nav-label">Outbound</div>
-        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_so' %}active{% endif %}" href="{% url 'outbound_so' %}" title="SO / DO"><span class="nav-icon">≡</span><span class="nav-text">SO / DO</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_pick' %}active{% endif %}" href="{% url 'outbound_pick' %}" title="Picking"><span class="nav-icon">☑</span><span class="nav-text">Picking</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_load' %}active{% endif %}" href="{% url 'outbound_load' %}" title="Load Scan"><span class="nav-icon">⛟</span><span class="nav-text">Load Scan</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'outbound_ship' %}active{% endif %}" href="{% url 'outbound_ship' %}" title="Confirm Ship"><span class="nav-icon">➜</span><span class="nav-text">Confirm Ship</span></a>
-        {% endif %}
-
-        <div class="nav-label">Lainnya</div>
-        {% if user|is_owner_user %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'owner_branches' or request.resolver_match.url_name == 'owner_branch_create' or request.resolver_match.url_name == 'owner_branch_detail' %}active{% endif %}" href="{% url 'owner_branches' %}" title="Cabang Pabrik"><span class="nav-icon">🏢</span><span class="nav-text">Cabang Pabrik</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'owner_workers' or request.resolver_match.url_name == 'owner_worker_detail' %}active{% endif %}" href="{% url 'owner_workers' %}" title="Tim Pekerja"><span class="nav-icon">👥</span><span class="nav-text">Tim Pekerja</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'owner_billing' %}active{% endif %}" href="{% url 'owner_billing' %}" title="Tagihan"><span class="nav-icon">₨</span><span class="nav-text">Tagihan</span></a>
-        {% endif %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'help_center' %}active{% endif %}" href="{% url 'help_center' %}" title="Bantuan &amp; FAQ"><span class="nav-icon">?</span><span class="nav-text">Bantuan &amp; FAQ</span></a>
-        {% if user|has_role:'tenant_owner,tenant_admin' %}
-        <div class="nav-label">Admin</div>
-        <a class="nav-link {% if request.resolver_match.url_name == 'admin_sku' %}active{% endif %}" href="{% url 'admin_sku' %}" title="Master SKU"><span class="nav-icon">▤</span><span class="nav-text">Master SKU</span></a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'admin_lokasi' %}active{% endif %}" href="{% url 'admin_lokasi' %}" title="Master Lokasi"><span class="nav-icon">⚙</span><span class="nav-text">Master Lokasi</span></a>
-        {% endif %}
-        {% if user|has_role:'auditor' %}
-        <a class="nav-link {% if request.resolver_match.url_name == 'portal_audit' %}active{% endif %}" href="{% url 'portal_audit' %}" title="Portal Audit"><span class="nav-icon">◉</span><span class="nav-text">Portal Audit</span></a>
-        {% endif %}
-        {% if user|show_django_admin %}
-        <a class="nav-link" href="/admin/" title="Django Admin"><span class="nav-icon">⚙</span><span class="nav-text">Django Admin</span></a>
-        {% endif %}
+        {% include "includes/sidebar_nav.html" %}
       </div>
-      <div class="sidebar-foot" data-initial="{{ user.initials }}">
-        <strong class="sidebar-foot-role">{{ user.get_role_display }}</strong>
-        <span class="sidebar-foot-user">{{ user.username }}</span>
+      <div class="sidebar-foot-menu profile-menu" data-profile-menu>
+        <button type="button" class="sidebar-foot-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="sidebar-profile-dropdown">
+          {% if user.profile_photo %}
+            <img src="{{ user.profile_photo.url }}" alt="" class="sidebar-foot-avatar avatar avatar-img" />
+          {% else %}
+            <span class="sidebar-foot-avatar avatar">{{ user.initials }}</span>
+          {% endif %}
+          <span class="sidebar-foot-text">
+            <strong class="sidebar-foot-role">{{ user.get_role_display }}</strong>
+            <span class="sidebar-foot-user">{{ user.username }}</span>
+          </span>
+          <span class="sidebar-foot-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="profile-dropdown sidebar-foot-dropdown" id="sidebar-profile-dropdown" hidden>
+          {% include "includes/profile_dropdown_panel.html" %}
+        </div>
       </div>
     </aside>
 
@@ -187,30 +142,7 @@
               {% endif %}
             </button>
             <div class="profile-dropdown" id="profile-dropdown" hidden>
-              <div class="profile-dropdown-head">
-                {% if user.profile_photo %}
-                  <img src="{{ user.profile_photo.url }}" alt="" class="avatar avatar-md avatar-img" />
-                {% else %}
-                  <span class="avatar avatar-md">{{ user.initials }}</span>
-                {% endif %}
-                <div>
-                  <strong>{{ user.get_full_name|default:user.username }}</strong>
-                  <small>{{ user.get_role_display }}</small>
-                  <small class="muted">{{ user.email }}</small>
-                </div>
-              </div>
-              <div class="profile-dropdown-links">
-                <a href="{% url 'help_center' %}">Bantuan &amp; FAQ</a>
-                <a href="{% url 'profile_edit' %}">Edit Profil</a>
-                <a href="{% url 'profile_settings' %}">Pengaturan</a>
-                {% if user|show_django_admin %}
-                <a href="/admin/">Django Admin</a>
-                {% endif %}
-              </div>
-              <form method="post" action="{% url 'logout' %}" class="profile-dropdown-logout">
-                {% csrf_token %}
-                <button type="submit">Keluar</button>
-              </form>
+              {% include "includes/profile_dropdown_panel.html" %}
             </div>
           </div>
         </div>
@@ -230,38 +162,9 @@
   {% include "includes/help_chatbot.html" %}
   <script src="{% static 'js/help-chatbot.js' %}"></script>
   <script src="{% static 'js/form-modal.js' %}"></script>
+  <script src="{% static 'js/sidebar-nav.js' %}"></script>
   {% block page_scripts %}{% endblock %}
   <script>
-    (function () {
-      var menu = document.querySelector("[data-profile-menu]");
-      if (!menu) return;
-      var trigger = menu.querySelector(".profile-trigger");
-      var dropdown = menu.querySelector(".profile-dropdown");
-      var mobileProfile = document.getElementById("mobile-topbar-profile");
-      function closeMenu() {
-        dropdown.hidden = true;
-        if (trigger) trigger.setAttribute("aria-expanded", "false");
-      }
-      function openMenu() {
-        dropdown.hidden = false;
-        if (trigger) trigger.setAttribute("aria-expanded", "true");
-      }
-      function toggleMenu(e) {
-        if (e) e.stopPropagation();
-        if (dropdown.hidden) openMenu();
-        else closeMenu();
-      }
-      if (trigger) trigger.addEventListener("click", toggleMenu);
-      if (mobileProfile) mobileProfile.addEventListener("click", toggleMenu);
-      document.addEventListener("click", function (e) {
-        if (!menu.contains(e.target) && e.target !== mobileProfile && !(mobileProfile && mobileProfile.contains(e.target))) {
-          closeMenu();
-        }
-      });
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeMenu();
-      });
-    })();
     (function () {
       var menu = document.querySelector("[data-notif-menu]");
       if (!menu) return;
@@ -290,7 +193,6 @@
     (function () {
       var shell = document.getElementById("app-shell");
       var sidebar = document.getElementById("app-sidebar");
-      var collapseBtn = document.getElementById("sidebar-collapse-btn");
       var topbarBtn = document.getElementById("topbar-sidebar-btn");
       var mobileToggle = document.getElementById("mobile-menu-toggle");
       var mobileNavMenuBtn = document.getElementById("mobile-nav-menu-btn");
@@ -305,9 +207,6 @@
 
       function setCollapsed(collapsed) {
         shell.classList.toggle("sidebar-collapsed", collapsed);
-        if (collapseBtn) {
-          collapseBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
-        }
         if (topbarBtn) {
           topbarBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
         }
@@ -344,7 +243,6 @@
         setCollapsed(!shell.classList.contains("sidebar-collapsed"));
       }
 
-      if (collapseBtn) collapseBtn.addEventListener("click", toggleSidebar);
       if (topbarBtn) topbarBtn.addEventListener("click", toggleSidebar);
       if (mobileToggle) mobileToggle.addEventListener("click", toggleSidebar);
       if (mobileNavMenuBtn) mobileNavMenuBtn.addEventListener("click", toggleSidebar);

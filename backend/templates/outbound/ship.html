@@ -17,7 +17,12 @@
         <div><span>Status</span><strong>{{ do.get_status_display }}</strong></div>
       </div>
       <form method="post">{% csrf_token %}
+        {% if all_loaded %}
         <button class="btn btn-lime" type="submit">Confirm Ship → SHIPPED</button>
+        {% else %}
+        <p class="muted">Scan load semua bal terlebih dahulu di halaman Load Scan.</p>
+        <button class="btn btn-lime" type="submit" disabled>Confirm Ship</button>
+        {% endif %}
       </form>
     </div>
   </section>

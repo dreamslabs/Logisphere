@@ -22,9 +22,16 @@
   <section class="card">
     <div class="card-hd"><h2>Scan pick</h2></div>
     <div class="card-bd">
-      <div class="list-scan">
+      <form method="post">
+        {% csrf_token %}
+        {% for field in scan_form %}
+        <div class="field"><label>{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        <div class="form-actions flex"><button class="btn btn-lime" type="submit">Konfirmasi pick</button></div>
+      </form>
+      <div class="list-scan mt-1">
         {% for line in lines %}
-        <div class="item"><code>{{ line.unit.qr_code }}</code><span class="badge badge-ok">{{ line.pick_status }}</span></div>
+        <div class="item"><code>{{ line.unit.qr_code }}</code><span class="badge {% if line.pick_status == 'PICKED' %}badge-ok{% endif %}">{{ line.pick_status }}</span></div>
         {% endfor %}
       </div>
       {% if lines_page %}{% paginate_bar lines_page %}{% endif %}
@@ -51,6 +58,6 @@
   </section>
 </div>
 {% else %}
-<div class="toast warn">Belum ada Delivery Order berstatus PICKING.</div>
+<div class="toast warn">Belum ada Delivery Order berstatus PICKING. Buat DO di SO/DO dengan status Picking.</div>
 {% endif %}
 {% endblock %}

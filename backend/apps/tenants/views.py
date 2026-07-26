@@ -14,11 +14,13 @@ from .forms import (
     AssignOwnerForm,
     BranchCreateForm,
     OwnerBranchEditForm,
+    OwnerSupplyProfileForm,
     TenantCreateForm,
     TenantEditForm,
     attach_owner_to_branch,
     create_owner_membership,
 )
+from .supply_delegation import get_or_create_supply_profile, sync_all_owner_suppliers
 from .models import Tenant, TenantMembership
 from .utils import get_owner_branches, get_user_accessible_tenants, set_active_tenant, user_can_access_tenant, user_owns_branch
 
@@ -209,4 +211,40 @@ def owner_branch_detail(request, pk):
         request,
         "owner/branch_detail.html",
         {"tenant": tenant, "edit_form": edit_form, "stats": stats},
+    )
+
+
+@owner_required
+def owner_delegation(request):
+    profile = get_or_create_supply_profile(request.user)
+    profile_form = OwnerSupplyProfileForm(instance=profile)
+    branches = list(get_owner_branches(request.user))
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "profile":
+            profile_form = OwnerSupplyProfileForm(request.POST, instance=profile)
+            if profile_form.is_valid():
+                profile = profile_form.save()
+                sync_all_owner_suppliers(request.user, profile)
+                messages.success(request, "Profil supplier owner disimpan.")
+                return redirect("owner_delegation")
+            messages.error(request, "Gagal menyimpan profil supplier.")
+        elif action == "branches":
+            for branch in branches:
+                branch.owner_supply_enabled = request.POST.get(f"supply_{branch.pk}") == "on"
+                branch.delegate_supply_to_admin = request.POST.get(f"delegate_{branch.pk}") == "on"
+                branch.save(update_fields=["owner_supply_enabled", "delegate_supply_to_admin", "updated_at"])
+            profile = get_or_create_supply_profile(request.user)
+            sync_all_owner_suppliers(request.user, profile)
+            messages.success(request, "Delegasi per cabang diperbarui.")
+            return redirect("owner_delegation")
+
+    return render(
+        request,
+        "owner/delegation.html",
+        {
+            "profile_form": profile_form,
+            "branches": branches,
+        },
     )

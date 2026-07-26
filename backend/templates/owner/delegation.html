@@ -1,0 +1,105 @@
+{% extends "layouts/app.html" %}
+{% block title %}Delegasi — Logisphere{% endblock %}
+{% block page_title %}Delegasi Owner{% endblock %}
+{% block page_sub %}Owner sebagai supplier bahan baku · delegasi ke tenant admin{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-hd"><h2>Owner sebagai supplier</h2></div>
+    <div class="card-bd">
+      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem">
+        Jika Anda yang <strong>memasok bahan baku</strong> ke cabang (bukan supplier eksternal), aktifkan di sini.
+        Sistem membuat record supplier di cabang yang dipilih di bawah.
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="profile" />
+        {% for field in profile_form %}
+        <div class="field">
+          {% if field.name == 'acts_as_supplier' %}
+          <label class="toggle-row">
+            {{ field }}
+            <span>
+              <strong>{{ field.label }}</strong>
+              <small class="muted">Owner menyediakan bahan baku ke cabang milik Anda</small>
+            </span>
+          </label>
+          {% else %}
+          <label>{{ field.label }}</label>{{ field }}
+          {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions flex">
+          <button class="btn btn-lime" type="submit">Simpan profil supplier</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Cara kerja delegasi</h2></div>
+    <div class="card-bd">
+      <ul class="status-list">
+        <li><span>Supply owner</span><strong>Cabang terima bahan dari Anda</strong></li>
+        <li><span>Delegasi admin</span><strong>Tenant admin kelola supplier & bahan</strong></li>
+        <li><span>Master Supplier</span><strong><code>/master/supplier/</code></strong></li>
+      </ul>
+      <p class="muted" style="margin-top:0.75rem;font-size:0.84rem">
+        Tenant admin <strong>tanpa</strong> delegasi tidak bisa mengubah supplier. Owner selalu bisa mengatur halaman ini.
+      </p>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-1">
+  <div class="card-hd"><h2>Delegasi per cabang</h2></div>
+  <div class="card-bd">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="branches" />
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead>
+            <tr>
+              <th>Cabang</th>
+              <th>Terima supply owner</th>
+              <th>Delegasi ke tenant admin</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for branch in branches %}
+            <tr>
+              <td data-label="Cabang">
+                <strong>{{ branch.name }}</strong>
+                <small class="mono muted">{{ branch.slug }}</small>
+              </td>
+              <td data-label="Supply owner">
+                <label class="toggle-row" style="margin:0">
+                  <input type="checkbox" name="supply_{{ branch.pk }}" {% if branch.owner_supply_enabled %}checked{% endif %} />
+                  <span>Aktif</span>
+                </label>
+              </td>
+              <td data-label="Delegasi admin">
+                <label class="toggle-row" style="margin:0">
+                  <input type="checkbox" name="delegate_{{ branch.pk }}" {% if branch.delegate_supply_to_admin %}checked{% endif %} />
+                  <span>Admin kelola bahan</span>
+                </label>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3">Belum ada cabang. <a href="{% url 'owner_branch_create' %}">Tambah cabang</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if branches %}
+      <div class="form-actions flex" style="margin-top:0.75rem">
+        <button class="btn btn-lime" type="submit">Simpan delegasi cabang</button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</section>
+{% endblock %}

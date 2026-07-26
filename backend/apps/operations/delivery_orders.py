@@ -1,0 +1,204 @@
+"""Alokasi stok & sinkron status untuk Delivery Order."""
+
+from django.db import transaction
+from django.utils import timezone
+
+from .models import DeliveryOrder, DeliveryOrderLine, PackagingUnit, SalesOrder
+
+
+def count_available_bals(tenant, sku):
+    return PackagingUnit.objects.filter(
+        tenant=tenant,
+        sku=sku,
+        unit_level=PackagingUnit.Level.BAL,
+        status=PackagingUnit.Status.AVAILABLE,
+    ).count()
+
+
+@transaction.atomic
+def allocate_delivery_order(do):
+    """Alokasi bal AVAILABLE ke DO hingga qty terpenuhi."""
+    tenant = do.tenant
+    so = do.sales_order
+    needed = do.qty - do.lines.count()
+    if needed <= 0:
+        sync_do_line_statuses(do)
+        return True, None
+
+    units = list(
+        PackagingUnit.objects.filter(
+            tenant=tenant,
+            sku=so.sku,
+            unit_level=PackagingUnit.Level.BAL,
+            status=PackagingUnit.Status.AVAILABLE,
+        ).order_by("id")[:needed]
+    )
+    if len(units) < needed:
+        return False, (
+            f"Stok AVAILABLE tidak cukup untuk SKU {so.sku.code}. "
+            f"Butuh {needed} bal, tersedia {len(units)}."
+        )
+
+    for unit in units:
+        DeliveryOrderLine.objects.create(
+            delivery_order=do,
+            unit=unit,
+            pick_status="RESERVED",
+            load_status="PENDING",
+        )
+
+    sync_do_line_statuses(do)
+    return True, None
+
+
+def sync_do_line_statuses(do):
+    """Sinkron status baris & unit sesuai status DO."""
+    status = do.status
+    lines = do.lines.select_related("unit").all()
+
+    if status == DeliveryOrder.Status.DRAFT:
+        for line in lines:
+            line.pick_status = "RESERVED"
+            line.load_status = "PENDING"
+            line.save(update_fields=["pick_status", "load_status"])
+        return
+
+    if status == DeliveryOrder.Status.ALLOCATED:
+        for line in lines:
+            line.pick_status = "RESERVED"
+            line.load_status = "PENDING"
+            line.save(update_fields=["pick_status", "load_status"])
+            unit = line.unit
+            if unit.status == PackagingUnit.Status.AVAILABLE:
+                unit.status = PackagingUnit.Status.RESERVED
+                unit.save(update_fields=["status"])
+        return
+
+    if status == DeliveryOrder.Status.PICKING:
+        for line in lines:
+            line.pick_status = "PICKED"
+            line.load_status = "PENDING"
+            line.save(update_fields=["pick_status", "load_status"])
+            unit = line.unit
+            if unit.status in (
+                PackagingUnit.Status.AVAILABLE,
+                PackagingUnit.Status.RESERVED,
+            ):
+                unit.status = PackagingUnit.Status.PICKED
+                unit.save(update_fields=["status"])
+        return
+
+    if status == DeliveryOrder.Status.LOADING:
+        for line in lines:
+            line.pick_status = "PICKED"
+            line.load_status = "LOADED"
+            line.save(update_fields=["pick_status", "load_status"])
+            unit = line.unit
+            if unit.status in (
+                PackagingUnit.Status.AVAILABLE,
+                PackagingUnit.Status.RESERVED,
+                PackagingUnit.Status.PICKED,
+            ):
+                unit.status = PackagingUnit.Status.LOADED
+                unit.save(update_fields=["status"])
+        return
+
+    if status == DeliveryOrder.Status.SHIPPED:
+        for line in lines:
+            line.pick_status = "PICKED"
+            line.load_status = "LOADED"
+            line.save(update_fields=["pick_status", "load_status"])
+            unit = line.unit
+            if unit.status != PackagingUnit.Status.SHIPPED:
+                unit.status = PackagingUnit.Status.SHIPPED
+                unit.save(update_fields=["status"])
+
+
+@transaction.atomic
+def release_delivery_order_units(do):
+    """Kembalikan unit ke AVAILABLE saat DO dihapus (kecuali sudah SHIPPED)."""
+    if do.status == DeliveryOrder.Status.SHIPPED:
+        return False, "DO sudah SHIPPED — tidak bisa dihapus dari UI operasional."
+
+    for line in do.lines.select_related("unit"):
+        unit = line.unit
+        if unit.status in (
+            PackagingUnit.Status.RESERVED,
+            PackagingUnit.Status.PICKED,
+            PackagingUnit.Status.LOADED,
+        ):
+            unit.status = PackagingUnit.Status.AVAILABLE
+            unit.save(update_fields=["status"])
+    return True, None
+
+
+@transaction.atomic
+def scan_pick_line(do, tenant, qr_code):
+    line = (
+        DeliveryOrderLine.objects.filter(
+            delivery_order=do,
+            delivery_order__tenant=tenant,
+            unit__qr_code=qr_code,
+        )
+        .select_related("unit")
+        .first()
+    )
+    if not line:
+        return False, "QR tidak terdaftar di DO ini."
+    if line.pick_status == "PICKED":
+        return False, "Bal sudah di-pick."
+
+    line.pick_status = "PICKED"
+    line.save(update_fields=["pick_status"])
+    unit = line.unit
+    unit.status = PackagingUnit.Status.PICKED
+    unit.save(update_fields=["status"])
+
+    if not do.lines.exclude(pick_status="PICKED").exists():
+        do.status = DeliveryOrder.Status.LOADING
+        do.save(update_fields=["status", "updated_at"])
+
+    return True, None
+
+
+@transaction.atomic
+def scan_load_line(do, tenant, qr_code):
+    line = (
+        DeliveryOrderLine.objects.filter(
+            delivery_order=do,
+            delivery_order__tenant=tenant,
+            unit__qr_code=qr_code,
+        )
+        .select_related("unit")
+        .first()
+    )
+    if not line:
+        return False, "QR tidak terdaftar di DO ini."
+    if line.pick_status != "PICKED":
+        return False, "Bal harus di-pick terlebih dahulu."
+    if line.load_status == "LOADED":
+        return False, "Bal sudah di-load."
+
+    line.load_status = "LOADED"
+    line.save(update_fields=["load_status"])
+    unit = line.unit
+    unit.status = PackagingUnit.Status.LOADED
+    unit.save(update_fields=["status"])
+    return True, None
+
+
+@transaction.atomic
+def confirm_ship_do(do):
+    do.status = DeliveryOrder.Status.SHIPPED
+    do.shipped_at = timezone.now()
+    do.save(update_fields=["status", "shipped_at", "updated_at"])
+    sync_do_line_statuses(do)
+
+    so = do.sales_order
+    shipped_qty = do.lines.count()
+    so.qty_shipped = min(so.qty_ordered, so.qty_shipped + shipped_qty)
+    if so.qty_shipped >= so.qty_ordered:
+        so.status = SalesOrder.Status.FULFILLED
+    elif so.qty_shipped > 0:
+        so.status = SalesOrder.Status.PARTIAL
+    so.save(update_fields=["qty_shipped", "status", "updated_at"])

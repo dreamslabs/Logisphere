@@ -13,6 +13,14 @@ class Tenant(models.Model):
         default=True,
         help_text="Nonaktifkan jika tenant tidak memakai proses receive FG dari produksi.",
     )
+    owner_supply_enabled = models.BooleanField(
+        default=False,
+        help_text="Cabang menerima bahan baku dari owner (owner bertindak sebagai supplier).",
+    )
+    delegate_supply_to_admin = models.BooleanField(
+        default=False,
+        help_text="Tenant admin cabang ini boleh mengelola supplier dan data bahan baku.",
+    )
     rate_per_stem_override = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -72,3 +80,31 @@ class TenantMembership(models.Model):
 
     def __str__(self):
         return f"{self.user.username} @ {self.tenant.slug}"
+
+
+class OwnerSupplyProfile(models.Model):
+    """Profil owner sebagai pemasok bahan baku ke cabang miliknya."""
+
+    owner = models.OneToOneField(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="supply_profile",
+    )
+    acts_as_supplier = models.BooleanField(
+        default=False,
+        help_text="Owner memasok bahan baku ke cabang (selain sebagai pemilik bisnis).",
+    )
+    supply_name = models.CharField(
+        max_length=120,
+        default="Supply Owner",
+        help_text="Nama tampilan sebagai supplier di cabang.",
+    )
+    supply_code = models.CharField(
+        max_length=32,
+        default="OWNER-SUPPLY",
+        help_text="Kode supplier di master cabang.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Supply {self.owner.username}"

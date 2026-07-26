@@ -79,6 +79,7 @@ class Command(BaseCommand):
 
         self._create_superadmin()
         owners = self._create_owners_and_branches()
+        self._ensure_legacy_owner_alias(owners[0][0], owners[0][1])
 
         for owner_idx, (owner_user, branches) in enumerate(owners, start=1):
             for branch_idx, tenant in enumerate(branches, start=1):
@@ -160,6 +161,28 @@ class Command(BaseCommand):
             owner.save(update_fields=["tenant"])
             owners.append((owner, branches))
         return owners
+
+    def _ensure_legacy_owner_alias(self, primary_owner, branches):
+        """Alias username `owner` → sama hak akses dengan owner1 (kompatibilitas demo)."""
+        legacy, _ = UserModel.objects.get_or_create(username="owner")
+        legacy.email = "owner@demo.local"
+        legacy.role = User.Role.TENANT_OWNER
+        legacy.tenant = primary_owner.tenant
+        legacy.set_password(DEMO_PASSWORD)
+        legacy.save()
+        for branch in branches:
+            membership, created = TenantMembership.objects.get_or_create(
+                user=legacy,
+                tenant=branch,
+                defaults={
+                    "is_owner": True,
+                    "is_primary": branch.pk == branches[0].pk,
+                },
+            )
+            if not membership.is_owner:
+                membership.is_owner = True
+                membership.save(update_fields=["is_owner"])
+        return legacy
 
     def _create_demo_workers(self, primary_tenant):
         """Akun role operasional hanya di cabang pertama owner1 — untuk uji login."""
@@ -491,6 +514,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Password semua akun: {DEMO_PASSWORD}")
         self.stdout.write("")
         self.stdout.write("  Superadmin platform     username=superadmin")
+        self.stdout.write("  Owner (alias owner1)    username=owner  atau  owner1 … owner5")
         for i in range(1, NUM_OWNERS + 1):
             self.stdout.write(
                 f"  Owner {i} ({OWNER_COMPANIES[i - 1][:28]})  username=owner{i}  → 10 cabang"

@@ -12,6 +12,7 @@
       <nav class="help-nav-links">
         <a href="#umum">Umum &amp; Login</a>
         <a href="#alur">Alur End-to-End</a>
+        <a href="#owner">Owner Pabrik</a>
         <a href="#mes-qc">MES · Pelinting + QC</a>
         <a href="#mes-packing">MES · Packing + QR</a>
         <a href="#wms-inbound">WMS · Inbound FG</a>
@@ -57,8 +58,12 @@
           <p>Menu disesuaikan dengan <strong>peran (role)</strong> Anda. QC hanya melihat modul MES, warehouse melihat WMS, logistics melihat Outbound, dan seterusnya. Owner/Admin melihat semua modul.</p>
         </details>
         <details class="faq-item">
-          <summary>Apa itu tenant?</summary>
-          <p>Tenant adalah pabrik/perusahaan Anda. Semua data (batch, stok, order) terisolasi per tenant — Anda hanya melihat data pabrik sendiri.</p>
+          <summary>Apa itu tenant / cabang?</summary>
+          <p><strong>Cabang</strong> (tenant) adalah satu pabrik atau unit operasional. Data batch, stok, dan order terisolasi per cabang. Owner dapat mengelola banyak cabang; pekerja hanya akses cabang yang di-assign.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana berpindah antar cabang?</summary>
+          <p>Gunakan <strong>dropdown switcher pabrik</strong> di topbar (jika Anda punya lebih dari satu cabang). Modul MES/WMS/Outbound mengikuti <strong>cabang aktif</strong> yang dipilih. Dashboard owner tetap menampilkan ringkasan semua cabang Anda.</p>
         </details>
       </div>
     </section>
@@ -77,6 +82,75 @@
           <li><strong>Portal Audit</strong> — Auditor memantau agregasi (read-only)</li>
         </ol>
         <p class="muted">Hierarki QR: <span class="mono">BUNGKUS → SLOP → BAL</span>. Traceability penuh bisa dicek di <strong>Inquiry QR</strong>.</p>
+      </div>
+    </section>
+
+    <section id="owner" class="help-section card">
+      <div class="card-hd"><h2>Owner Pabrik</h2><span class="badge badge-accent">Tenant Owner</span></div>
+      <div class="card-bd help-faq">
+        <p class="muted" style="margin-bottom:1rem">
+          Owner mengelola <strong>cabang</strong>, <strong>tim pekerja</strong>, dan <strong>tagihan platform</strong>. Panduan teknis lengkap: <code>backend/OWNER.md</code> di repositori.
+        </p>
+        <details class="faq-item" open>
+          <summary>Apa tugas owner vs pekerja?</summary>
+          <p>Owner: buat cabang, assign pekerja, pantau dashboard &amp; tagihan, kelola master SKU/lokasi. Pekerja (QC, warehouse, logistics, dll.) menjalankan operasional harian di modul sesuai role. Owner punya akses semua modul untuk pengawasan.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana menambah cabang pabrik baru?</summary>
+          <p>Menu <strong>Cabang Pabrik</strong> (<code>/cabang/</code>) → <strong>+ Tambah cabang</strong>. Isi nama, <strong>kode cabang</strong>, dan profil industri. Anda otomatis menjadi owner cabang baru dan cabang itu dijadikan aktif.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana mengatur cabang aktif?</summary>
+          <p>Pilih cabang di <strong>switcher topbar</strong>, atau buka detail cabang (<code>/cabang/&lt;id&gt;/</code>) → <strong>Jadikan cabang aktif</strong>. Master SKU, lokasi, dan operasional mengikuti cabang aktif.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana membuat akun pekerja?</summary>
+          <p>Menu <strong>Tim Pekerja</strong> (<code>/cabang/pekerja/</code>) → isi username, email, password (min. 10 karakter), <strong>role</strong>, dan <strong>cabang penempatan</strong> (boleh beberapa). Pekerja hanya login ke cabang yang Anda pilih — data tidak bocor ke owner lain.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Role pekerja apa saja yang bisa saya buat?</summary>
+          <p>Tenant Admin, QC Officer, Packing Operator, Warehouse, Logistics, dan Auditor. Setiap role hanya melihat menu modul yang relevan (lihat FAQ Umum — peran berbeda).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana tagihan platform dihitung?</summary>
+          <p><strong>Tagihan periode</strong> = jumlah <strong>batang lolos QC</strong> (qc_pass) di bulan kalender × <strong>tarif platform</strong> (Rp/batang). Satu ledger per cabang per bulan (format <code>2026-07</code>). Tarif diatur superadmin.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Status tagihan: Terbuka, Ditagihkan, Lunas?</summary>
+          <ul>
+            <li><strong>Terbuka</strong> — periode berjalan atau belum ditagihkan</li>
+            <li><strong>Ditagihkan</strong> — superadmin sudah menagih; menunggu pembayaran Anda ke platform</li>
+            <li><strong>Lunas</strong> — sudah dibayar dan ditandai superadmin</li>
+          </ul>
+          <p>Pembayaran bulan ini <strong>tidak</strong> menutup tunggakan bulan sebelumnya. Cek di <code>/cabang/tagihan/</code>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Notifikasi tagihan di topbar?</summary>
+          <p>Saat superadmin menandai tagihan <strong>Ditagihkan</strong>, Anda mendapat notifikasi di ikon bell. Buka <strong>Tagihan</strong> untuk detail; notifikasi ditandai dibaca otomatis saat membuka halaman tagihan.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Owner bisa menandai tagihan lunas?</summary>
+          <p><strong>Tidak.</strong> Hanya superadmin platform di <code>/platform/billing/</code>. Owner hanya memantau dan membayar ke platform di luar sistem, lalu menunggu status <strong>Lunas</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Dashboard owner menampilkan apa?</summary>
+          <p>Di <code>/</code>: KPI lintas cabang (QC, tagihan, DO, pekerja), grafik tren QC &amp; tagihan, ringkasan per owner &amp; per cabang, tagihan perlu tindakan, dan batch produksi terbaru.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Langkah onboarding owner baru</summary>
+          <ol class="help-steps" style="margin-top:0.5rem">
+            <li>Login → buka dashboard</li>
+            <li>Tambah cabang (jika perlu) di <code>/cabang/</code></li>
+            <li>Pilih cabang aktif di switcher</li>
+            <li>Siapkan Master SKU &amp; Master Lokasi</li>
+            <li>Buat tim di <code>/cabang/pekerja/</code></li>
+            <li>Pantau operasional &amp; tagihan bulanan</li>
+          </ol>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana menonaktifkan modul Inbound FG di satu cabang?</summary>
+          <p>Edit cabang di <code>/cabang/&lt;id&gt;/</code> atau <strong>Master Lokasi</strong> → hapus centang <strong>Aktifkan modul Inbound FG</strong>. Menu Inbound hilang untuk cabang itu; Putaway &amp; Inquiry tetap ada.</p>
+        </details>
       </div>
     </section>
 
@@ -187,7 +261,7 @@
         </details>
         <details class="faq-item">
           <summary>Bagaimana membuat Delivery Order?</summary>
-          <p>Saat ini pembuatan DO dilakukan melalui <strong>Django Admin</strong> oleh admin/staff. Hubungi tenant admin untuk membuat DO dari SO yang sudah ada.</p>
+          <p>Buka <strong>SO / DO</strong> → form <strong>Buat Delivery Order</strong>: pilih SO terbuka, isi nomor DO, qty bal, kendaraan (opsional), dan status. Stok bal <strong>AVAILABLE</strong> dialokasikan otomatis saat status bukan Draft. Lanjut ke Pick / Load / Confirm Ship sesuai status.</p>
         </details>
         <details class="faq-item">
           <summary>Bisa edit atau hapus SO?</summary>
@@ -250,11 +324,11 @@
         </details>
         <details class="faq-item">
           <summary>Kebijakan tenant (FIFO, putaway wajib)</summary>
-          <p>Ditampilkan di panel policy pada halaman ini. Pastikan operator warehouse mengikuti kebijakan putaway sebelum stok dianggap siap kirim.</p>
+          <p>Ditampilkan di panel policy pada halaman Master Lokasi. Pastikan operator warehouse mengikuti kebijakan putaway sebelum stok dianggap siap kirim.</p>
         </details>
         <details class="faq-item">
-          <summary>Bagaimana owner menambah cabang pabrik baru?</summary>
-          <p>Buka menu <strong>Cabang Pabrik</strong> (<code>/cabang/</code>) → <strong>Tambah cabang</strong>. Isi nama, slug, dan profil industri. Anda otomatis menjadi owner cabang baru. Gunakan switcher topbar untuk berpindah antar cabang.</p>
+          <summary>Menambah cabang baru (owner)</summary>
+          <p>Lihat panduan lengkap di bagian <a href="#owner">Owner Pabrik</a> — menu Cabang Pabrik (<code>/cabang/</code>).</p>
         </details>
         <details class="faq-item">
           <summary>Bagaimana menonaktifkan modul Inbound FG?</summary>
@@ -312,7 +386,7 @@
         </details>
         <details class="faq-item">
           <summary>Data demo untuk latihan</summary>
-          <p>Tenant demo: <strong>PT Mitra Kretek Sejahtera</strong>. Contoh QR bal: <code>QR-BAL-0001</code>. Password semua akun demo: <code>Logisphere123!</code></p>
+          <p>Password semua akun demo: <code>Logisphere123!</code>. Owner: <code>owner1</code> … <code>owner5</code> (10 cabang per owner, kode <code>o1-cab01</code> …). Pekerja contoh di cabang <code>o1-cab01</code>: <code>admin</code>, <code>qc</code>, <code>warehouse</code>, dll.</p>
         </details>
         <details class="faq-item">
           <summary>Butuh bantuan lebih lanjut?</summary>

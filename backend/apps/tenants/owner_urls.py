@@ -11,6 +11,7 @@ urlpatterns = [
     path("<int:pk>/", views.owner_branch_detail, name="owner_branch_detail"),
     path("pekerja/", owner_workers, name="owner_workers"),
     path("pekerja/<int:pk>/", owner_worker_detail, name="owner_worker_detail"),
+    path("delegasi/", views.owner_delegation, name="owner_delegation"),
     path("tagihan/", owner_billing, name="owner_billing"),
     path("notifikasi/baca/", owner_notifications_read, name="owner_notifications_read"),
 ]

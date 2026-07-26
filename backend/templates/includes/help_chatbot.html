@@ -1,4 +1,4 @@
-<div class="chatbot" id="help-chatbot" data-help-url="{% url 'help_center' %}" data-log-url="{% url 'help_chat_log' %}">
+<div class="chatbot" id="help-chatbot" data-help-url="{% url 'help_center' %}" data-log-url="{% url 'help_chat_log' %}" data-user-role="{{ user.role }}">
   <button type="button" class="chatbot-toggle" aria-label="Buka chat bantuan" aria-expanded="false" aria-controls="chatbot-panel">
     <span class="chatbot-toggle-icon" aria-hidden="true">?</span>
     <span class="chatbot-toggle-label">Bantuan</span>
